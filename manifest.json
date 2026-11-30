@@ -1,14 +1,14 @@
 {
   "id": "/wellness/",
-  "name": "Keyur's Wellness",
+  "name": "Wellness",
   "short_name": "Wellness",
   "description": "Daily weight, food and training with a coach, on the way to the goal.",
   "start_url": "/wellness/",
   "scope": "/wellness/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#EDF3FB",
-  "theme_color": "#EDF3FB",
+  "background_color": "#EEF3FA",
+  "theme_color": "#2457F5",
   "lang": "en",
   "dir": "ltr",
   "categories": [

@@ -790,8 +790,8 @@ var A={
 document.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(!b)return;if(A[b.dataset.a])A[b.dataset.a](b.dataset.v,b);});
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&!sheet&&!S&&!B&&view==="today"&&document.activeElement.tagName!=="INPUT")render();});
 
-// retire any offline cache the earlier app left on this phone
-try{if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})},function(){});if(window.caches)caches.keys().then(function(k){k.forEach(function(n){caches.delete(n)})},function(){});}catch(e){}
+// offline support: the app opens without signal; with signal it always loads the newest version
+try{if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(function(){})});}catch(e){}
 load();
 applySkin();
 render(true);
