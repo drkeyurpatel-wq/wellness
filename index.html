@@ -265,8 +265,8 @@ function nextUp(){
 function pep(){
   var st=streak(),cw=getCW(),P=plan(),a=avg7(),diff=a==null?0:+(a-planW(tod())).toFixed(1),lost=+(P.sw-cw).toFixed(1),ws=weekStats(),L=[];
   if(st>=2)L.push(st+" days in a row. The streak is doing the work now, keep feeding it.");
-  if(diff>1)L.push("You are "+diff.toFixed(1)+" kg above the line. Hit protein and close the kitchen after dinner, and the line comes back.");
-  if(diff<=0&&D.wts.length>2)L.push("You are "+Math.abs(diff).toFixed(1)+" kg ahead of plan. Same again today.");
+  if(diff>1)L.push("You are "+diff.toFixed(1)+" kg above today's target. Hit protein and close the kitchen after dinner, and you are back on it.");
+  if(diff<=0&&D.wts.length>2)L.push("You are "+Math.abs(diff).toFixed(1)+" kg ahead of today's target. Same again today.");
   if(lost>0)L.push(lost.toFixed(1)+" kg gone since "+fmtD(P.s)+". "+Math.max(0,cw-P.gw).toFixed(1)+" to go.");
   L.push("Strength "+ws.str+" of 5 this week, sport "+ws.sport+" of 3. "+(ws.str<5?"The next session is the one that counts.":"Full week. Well trained."));
   L.push("Small days add up. Log it even when it is a bad one, that is how the plan corrects itself.");
@@ -306,11 +306,11 @@ function vToday(){
   out+='<div class="ticks"><div class="tick'+(tk.w?" on":"")+'">'+(tk.w?"✓ ":"")+'Weight</div><div class="tick'+(tk.f?" on":"")+'">'+(tk.f?"✓ ":"")+'Food</div><div class="tick'+(tk.m?" on":"")+'">'+(tk.m?"✓ ":"")+'Move</div></div>';
 
   var cw=getCW(),tw=D.wts.filter(function(x){return x.d===tod()})[0];
-  out+='<section class="card'+(tk.w?" done":"")+'" id="cardW"><div class="ch"><h3>'+(tk.w?'<i class="ok">✓</i>':'')+'Weight</h3><span>Plan today '+planW(tod())+' kg</span></div>';
+  out+='<section class="card'+(tk.w?" done":"")+'" id="cardW"><div class="ch"><h3>'+(tk.w?'<i class="ok">✓</i>':'')+'Weight</h3><span>Today\'s target '+planW(tod())+' kg</span></div>';
   if(tw&&!wEdit){
     var a=avg7()||tw.w,diff=+(a-planW(tod())).toFixed(1);
     out+='<div class="row between"><div class="big">'+tw.w.toFixed(1)+' <small>kg</small></div><button class="btn line small" data-a="wedit">Change</button></div>'+
-      '<div class="row"><span class="pill '+(diff<=0?"good":"bad")+'">'+(diff===0?"On plan":diff<0?Math.abs(diff).toFixed(1)+" kg ahead of plan":diff.toFixed(1)+" kg behind plan")+'</span><span class="muted">7-day average '+a+' kg</span></div>';
+      '<div class="row"><span class="pill '+(diff<=0?"good":"bad")+'">'+(diff===0?"On target":diff<0?Math.abs(diff).toFixed(1)+" kg ahead of target":diff.toFixed(1)+" kg above target")+'</span><span class="muted">7-day average '+a+' kg</span></div>';
   }else{
     out+='<div class="wrow"><button data-a="wstep" data-v="-0.5">−0.5</button><button data-a="wstep" data-v="-0.1">−0.1</button>'+
       '<input id="wIn" type="number" inputmode="decimal" step="0.1" value="'+(tw?tw.w:cw).toFixed(1)+'" aria-label="Weight in kg">'+
@@ -425,7 +425,7 @@ function weekReview(){
 function vJourney(){
   var P=plan(),cw=getCW(),xp=xpAll(),out='<header class="head"><div><h1>The journey</h1><p>'+P.sw+' kg to '+P.gw+' kg by '+fmtD(P.e)+'</p></div><div class="streak"><b class="num">'+(Math.floor(xp/150)+1)+'</b><span>LEVEL</span></div></header>';
   out+='<section class="card"><div class="stats"><div><b>'+P.sw+'</b><span>Start</span></div><div><b>'+cw.toFixed(1)+'</b><span>Now</span></div><div><b>'+Math.max(0,P.sw-cw).toFixed(1)+'</b><span>Lost</span></div><div><b>'+Math.max(0,cw-P.gw).toFixed(1)+'</b><span>To go</span></div></div>'+
-    chart()+'<div class="legend"><span><i></i>Your 7-day average</span><span><i class="p"></i>Plan</span></div></section>';
+    chart()+'<div class="legend"><span><i></i>Your 7-day average</span><span><i class="p"></i>Target</span></div></section>';
   out+='<section class="coach"><div class="top">'+FACE+'<div><small>Coach · last 7 days</small><h2>Week in review</h2></div></div><ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:15px">'+weekReview().map(function(l){return '<li>'+esc(l)+'</li>'}).join("")+'</ul></section>';
   out+='<section class="card"><div class="ch"><h3>Last 14 days</h3><span>Weight · Food · Move</span></div><div class="days">';
   var tn=dnum(tod());
