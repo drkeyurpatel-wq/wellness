@@ -289,11 +289,21 @@ function toast(m){var el=$("toast");el.textContent=m;el.classList.add("show");cl
 
 // ── plan ──
 function monthly(s,e){var out=[],d=new Date(s+"T12:00:00"),day=d.getDate();for(var i=1;i<=36;i++){var x=new Date(d);x.setDate(1);x.setMonth(d.getMonth()+i);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));var k=iso(x);if(k>=e)break;out.push(k);}out.push(e);return out}
-function plan(){var f=D.pf;return{s:f.sd,e:f.gd,sw:f.sw,gw:f.gw,ck:monthly(f.sd,f.gd),str:5,sport:3,prot:150}}
-function planW(k){var P=plan(),t=dnum(k),a=dnum(P.s),b=dnum(P.e);if(t<=a)return P.sw;if(t>=b)return P.gw;return +(P.sw+(P.gw-P.sw)*(t-a)/Math.max(1,b-a)).toFixed(1)}
+function ageNow(){var f=D.pf;if(f&&f.age)return f.age;var n=new Date(),a=n.getFullYear()-1983;if(n<new Date(n.getFullYear(),8,3))a--;return a}
+function tdee(w){var f=D.pf||{};return(10*w+6.25*(f.h||183)-5*ageNow()+5)*1.45}
+function band(w){return w>112?2000:w>104?1900:1800}
+var CV=null;
+// Day-by-day expected weight: eat the plan's calories, train as planned, lose at most about 1 kg a week.
+function curve(){var f=D.pf,key=[f.sd,f.sw,f.gw,f.h,f.age].join("|");if(CV&&CV.key===key)return CV.a;var a=[f.sw],w=f.sw;
+  for(var i=0;i<1500&&w>f.gw;i++){var def=Math.min(1100,tdee(w)-band(w));if(def<60)break;w=Math.max(f.gw,w-def/7700);a.push(w);}
+  CV={key:key,a:a};return a}
+function plan(){var f=D.pf,e=kOf(dnum(f.sd)+Math.max(1,curve().length-1));return{s:f.sd,e:e,sw:f.sw,gw:f.gw,ck:monthly(f.sd,e),str:5,sport:3,prot:150}}
+function planW(k){var c=curve(),i=dnum(k)-dnum(D.pf.sd);return +c[Math.max(0,Math.min(c.length-1,i))].toFixed(1)}
+function holding(){return !!D.pf&&(avg7()||getCW())<=D.pf.gw+.3}
+function maintain(){return Math.round(tdee(D.pf.gw)/50)*50}
 function getCW(){return D.wts.length?D.wts[D.wts.length-1].w:(D.pf?D.pf.sw:0)}
 function avg7(k){var t=dnum(k||tod());var v=D.wts.filter(function(x){return dnum(x.d)<=t&&dnum(x.d)>t-7});if(!v.length)return null;return +(v.reduce(function(a,x){return a+x.w},0)/v.length).toFixed(1)}
-function calTarget(){var w=avg7()||getCW();return w>112?2000:w>104?1900:w>95?1800:2300}
+function calTarget(){return holding()?maintain():band(avg7()||getCW())}
 
 // ── today's record ──
 function blank(){return{h:{},water:0,steps:0,meals:[],ex:{},br:[],rt:{m:[],e:[]}}}
@@ -339,6 +349,7 @@ function nextUp(){
 }
 function pep(){
   var st=streak(),cw=getCW(),P=plan(),a=avg7(),diff=a==null?0:+(a-planW(tod())).toFixed(1),lost=+(P.sw-cw).toFixed(1),ws=weekStats(),L=[];
+  if(holding())L.push("You are at "+P.gw+" kg. The job now is holding it: about "+n0(maintain())+" kcal a day, three strength sessions a week, and the scale every morning.");
   if(st>=2)L.push(st+" days in a row. The streak is doing the work now, keep feeding it.");
   if(diff>1)L.push("You are "+diff.toFixed(1)+" kg above today's target. Hit protein and close the kitchen after dinner, and you are back on it.");
   if(diff<=0&&D.wts.length>2)L.push("You are "+Math.abs(diff).toFixed(1)+" kg ahead of today's target. Same again today.");
@@ -388,7 +399,7 @@ function vToday(){
   if(tw&&!wEdit){
     var a=avg7()||tw.w,diff=+(a-planW(tod())).toFixed(1);
     out+='<div class="row between"><div class="big">'+tw.w.toFixed(1)+' <small>kg</small></div><button class="btn line small" data-a="wedit">Change</button></div>'+
-      '<div class="row"><span class="pill '+(diff<=0?"good":"bad")+'">'+(diff===0?"On target":diff<0?Math.abs(diff).toFixed(1)+" kg ahead of target":diff.toFixed(1)+" kg above target")+'</span><span class="muted">7-day average '+a+' kg</span></div>';
+      '<div class="row"><span class="pill '+(diff<=0||holding()?"good":"bad")+'">'+(holding()?"Holding at goal":diff===0?"On target":diff<0?Math.abs(diff).toFixed(1)+" kg ahead of target":diff.toFixed(1)+" kg above target")+'</span><span class="muted">7-day average '+a+' kg</span></div>';
   }else{
     out+='<div class="wrow"><button data-a="wstep" data-v="-0.5">−0.5</button><button data-a="wstep" data-v="-0.1">−0.1</button>'+
       '<input id="wIn" type="number" inputmode="decimal" step="0.1" value="'+(tw?tw.w:cw).toFixed(1)+'" aria-label="Weight in kg">'+
@@ -419,7 +430,7 @@ function vToday(){
   out+='<section class="card"><div class="ch"><h3>'+chip("trophy")+'Reward</h3><span>'+(P.sw-cw>0?(P.sw-cw).toFixed(1)+" kg down":"Start "+P.sw+" kg")+'</span></div>'+
     '<div class="big" style="font-size:30px">'+(left>0?left.toFixed(1)+' <small>kg to '+esc(nm.r)+'</small>':'<small>Reached: </small>'+esc(nm.r))+'</div>'+
     '<div class="bar"><i style="width:'+pct.toFixed(0)+'%"></i></div>'+
-    '<div class="row between muted"><span>'+P.sw+' kg</span><span>'+P.gw+' kg by '+fmtD(P.e)+'</span></div>'+
+    '<div class="row between muted"><span>'+P.sw+' kg</span><span>'+P.gw+' kg around '+fmtD(P.e)+'</span></div>'+
     (function(){var b=BR.filter(function(x){return x[4]()<x[3]})[0];return b?'<div class="muted">For showing up: '+esc(b[2])+' · '+(b[3]-b[4]())+' more to reach a '+b[1]+'</div>':''})()+
     '<button class="btn line small" data-a="nav" data-v="journey">See all rewards</button></section>';
   return out;
@@ -501,9 +512,19 @@ function weekReview(){
   return L;
 }
 function vJourney(){
-  var P=plan(),cw=getCW(),out='<header class="head"><div><h1>The journey</h1><p>'+P.sw+' kg to '+P.gw+' kg by '+fmtD(P.e)+'</p></div><div class="streak"><b class="num">'+streak()+'</b><span>DAY STREAK</span></div></header>';
+  var P=plan(),cw=getCW(),out='<header class="head"><div><h1>The journey</h1><p>'+P.sw+' kg to '+P.gw+' kg · on plan for '+fmtD(P.e)+'</p></div><div class="streak"><b class="num">'+streak()+'</b><span>DAY STREAK</span></div></header>';
   out+='<section class="card"><div class="stats"><div><b>'+P.sw+'</b><span>Start</span></div><div><b>'+cw.toFixed(1)+'</b><span>Now</span></div><div><b>'+Math.max(0,P.sw-cw).toFixed(1)+'</b><span>Lost</span></div><div><b>'+Math.max(0,cw-P.gw).toFixed(1)+'</b><span>To go</span></div></div>'+
     chart()+'<div class="legend"><span><i></i>Your 7-day average</span><span><i class="p"></i>Target</span></div></section>';
+  var fg=forecast().filter(function(f){return f.m.kg===P.gw})[0],wk=Math.max(0,Math.round((dnum(P.e)-dnum(tod()))/7)),mk=maintain();
+  out+='<section class="card"><div class="ch"><h3>'+chip("cal")+'Reaching '+P.gw+' kg</h3><span>'+(holding()?"You are there":wk+" weeks on plan")+'</span></div>'+
+    '<div class="ms"><div><b>If you follow the plan</b><br><span>'+n0(band(cw))+' kcal a day now, training as planned</span></div><span>'+(holding()?"Done":"Around "+fmtD(P.e))+'</span></div>'+
+    '<div class="ms"><div><b>At the pace you have logged</b><br><span>From your last 14 weigh-ins</span></div><span>'+(fg?fg.txt:"")+'</span></div>'+
+    '<div class="lbl">Then, to hold '+P.gw+' kg</div><ol class="exl">'+
+    '<li>Eat about '+n0(mk)+' kcal a day. Step up from 1,800 by 200 a week until you are there.</li>'+
+    '<li>Keep protein at 130 g or more and strength training at 3 sessions a week.</li>'+
+    '<li>Weigh in every morning. Keep the 7-day average between '+(P.gw-1)+' and '+(P.gw+1.5)+' kg.</li>'+
+    '<li>If it sits above '+(P.gw+1.5)+' kg for a week, go back to 1,800 kcal until it returns.</li></ol>'+
+    '<div class="muted">The app switches the calorie target to '+n0(mk)+' by itself once your average reaches '+P.gw+' kg.</div></section>';
   out+='<section class="coach"><div class="top">'+face()+'<div><small>Coach · last 7 days</small><h2>Week in review</h2></div></div><ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:15px">'+weekReview().map(function(l){return '<li>'+esc(l)+'</li>'}).join("")+'</ul></section>';
   out+='<section class="card"><div class="ch"><h3>'+chip("cal")+'Last 14 days</h3><span>Weight · Food · Move</span></div><div class="days">';
   var tn=dnum(tod());
@@ -537,25 +558,25 @@ function vJourney(){
 function vSetup(){
   var f=D.pf||{},cw=D.pf?getCW():"";
   function fld(id,l,v,type){return '<label class="field"><span class="lbl">'+l+'</span><input id="'+id+'" type="'+(type||"number")+'"'+(type?'':' inputmode="decimal" step="0.1"')+' value="'+esc(v==null?"":v)+'"></label>'}
-  return '<section class="coach"><div class="top">'+face()+'<div><small>Coach</small><h2>'+(D.pf?"Change the plan":"Fresh start. Three numbers and we go.")+'</h2><p>I work out the daily line, calories and checkpoints from these.</p></div></div></section>'+
+  return '<section class="coach"><div class="top">'+face()+'<div><small>Coach</small><h2>'+(D.pf?"Change the plan":"Fresh start. A few numbers and we go.")+'</h2><p>I work out your daily target, calories and finish date from these.</p></div></div></section>'+
     '<section class="card">'+fld("sxN","Your first name",f.n||"Keyur","text")+
     '<div class="grid2">'+fld("sxW","Weight today (kg)",cw)+fld("sxG","Goal (kg)",f.gw||85)+'</div>'+
-    fld("sxD","Reach the goal by",f.gd||"2027-09-03","date")+
+    '<div class="grid2">'+fld("sxH","Height (cm)",f.h||183)+fld("sxA","Age",ageNow())+'</div>'+
     '<div class="err" id="sxErr"></div><button class="btn go" data-a="savesetup">'+(D.pf?"Save plan":"Start")+'</button>'+
     (D.pf?'<button class="btn line small" data-a="nav" data-v="journey">Cancel</button>':'')+'</section>';
 }
 function saveSetup(){
   function v(id){return $(id).value.trim()}
   function err(m){$("sxErr").textContent=m}
-  var n=v("sxN"),w=parseFloat(v("sxW")),g=parseFloat(v("sxG")),gd=v("sxD");
+  var n=v("sxN"),w=parseFloat(v("sxW")),g=parseFloat(v("sxG")),h=parseFloat(v("sxH")),ag=Math.round(parseFloat(v("sxA")));
   if(!n)return err("Enter your name.");
   if(!(w>=35&&w<=250))return err("Enter your weight today.");
   if(!(g>=35&&g<=250))return err("Enter your goal weight.");
-  if(!gd||gd<=tod())return err("Pick a goal date in the future.");
-  var rate=(w-g)/(dnum(gd)-dnum(tod()))*7;
-  if(rate>1)return err("That needs "+rate.toFixed(1)+" kg a week. Pick a later date (1 kg a week at most).");
+  if(!(h>=120&&h<=230))return err("Enter your height in cm.");
+  if(!(ag>=15&&ag<=90))return err("Enter your age.");
   var first=!D.pf;
-  D.pf={n:n,sw:first?w:D.pf.sw,gw:g,sd:first?tod():D.pf.sd,gd:gd};
+  if(first&&g>=w)return err("The goal should be below today's weight.");
+  D.pf={n:n,sw:first?w:D.pf.sw,gw:g,sd:first?tod():D.pf.sd,h:h,age:ag};CV=null;
   if(first){D.ms=ladder(w,g);D.un=[];D.cl={};}
   D.wts=D.wts.filter(function(x){return x.d!==tod()});D.wts.push({d:tod(),w:w});D.wts.sort(function(a,b){return a.d<b.d?-1:1});
   save();view="today";render(true);toast(first?"Plan set. Day one.":"Plan saved");if(first)say("Welcome "+n+". Day one starts now.");
