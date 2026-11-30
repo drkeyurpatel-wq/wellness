@@ -41,7 +41,7 @@ button{cursor:pointer;border:0;background:none}
 .lvl .bar{flex:1;height:8px;background:#fff}
 .lvl .bar i{background:var(--blue)}
 .ticks{display:flex;gap:8px}
-.tick{flex:1;border-radius:999px;padding:7px 10px;font-size:13px;font-weight:700;text-align:center;background:#fff;border:1.5px solid var(--line);color:var(--muted)}
+.tick{flex:1;min-height:40px;border-radius:999px;padding:7px 10px;font-size:13px;font-weight:700;text-align:center;background:#fff;border:1.5px solid var(--line);color:var(--muted)}
 .tick.on{background:var(--go-soft);border-color:var(--go);color:var(--go)}
 .coach{background:var(--sun);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
 .coach .top{display:flex;gap:12px;align-items:flex-start}
@@ -185,7 +185,7 @@ var MEALS={
  d:[["Moong dal + sabzi + 1 roti",380,25],["Veg khichdi + curd",360,20],["Grilled paneer + stir-fry veg",400,28]]
 };
 var SIZES=[["Light",300,12],["Regular",500,20],["Heavy",800,25],["Feast",1200,30]];
-var HAB=[["noJunk","No junk"],["homeFood","Home dinner"],["noAlc","No alcohol"],["sleepOk","Slept 7 hours"]];
+var HAB=[["steps10k","10k steps"],["noJunk","No junk"],["homeFood","Home dinner"],["noAlc","No alcohol"],["sleepOk","Slept 7 hours"]];
 var BRX=[
  {n:"Anulom Vilom",d:"Calms the nerves · about 3 minutes",mk:function(){var s=[];for(var i=0;i<10;i++)s.push(["In through the left",4,"in"],["Out through the right",4,"out"],["In through the right",4,"in"],["Out through the left",4,"out"]);return s}},
  {n:"Kapalbhati",d:"Wakes you up · about 2 minutes",mk:function(){var s=[];for(var i=0;i<3;i++)s.push(["Sharp exhales, belly in",20,"pulse"],["Breathe normally",15,"hold"]);return s}},
@@ -208,7 +208,8 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){}}
 
 // ── dates and small helpers ──
 function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
-function tod(){return iso(new Date())}
+function tod(){return iso(new Date(Date.now()-4*3600000))}
+function hr(){var h=new Date().getHours();return h<4?h+24:h}
 function dnum(k){return Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10))/86400000}
 function kOf(n){return new Date(n*86400000).toISOString().slice(0,10)}
 function fmtD(k){return new Date(k+"T12:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:k.slice(0,4)===tod().slice(0,4)?undefined:"numeric"})}
@@ -246,13 +247,11 @@ function prot(d){return(d.meals||[]).reduce(function(a,m){return a+(m.p||0)},0)}
 function nextStr(){var n=0,t=tod();Object.keys(D.days).forEach(function(k){if(k>=t)return;var ex=D.days[k].ex||{};Object.keys(ex).forEach(function(j){var x=ex[j];if(x&&x.t==="F"&&x.k==="str"&&STRN.indexOf(x.n)>=0)n++;});});return STRN[n%STRN.length]}
 function todayStr(){var d=day(),k=freeEx(d,"str")[0];return k&&STR[d.ex[k].n]?d.ex[k].n:nextStr()}
 function weekStats(){var t=dnum(tod()),dow=(new Date(tod()+"T12:00:00").getDay()+6)%7,str=0,sport=0;for(var i=0;i<7;i++){var d=D.days[kOf(t-dow+i)];if(!d)continue;str+=freeEx(d,"str").length?1:0;sport+=freeEx(d,"sport").length?1:0;}return{str:str,sport:sport}}
-function xpDay(k){var d=D.days[k]||{},x=0;if(D.wts.some(function(w){return w.d===k}))x+=10;x+=slotsDone(d)*5;x+=freeEx(d,"str").length?30:0;x+=freeEx(d,"sport").length?15:0;x+=freeEx(d,"walk").length?15:0;if((d.steps||0)>=10000)x+=10;x+=Math.min(2,(d.br||[]).length)*10;x+=Object.keys(d.h||{}).filter(function(h){return d.h[h]}).length*3;if((d.water||0)>=10)x+=5;return x}
-function xpAll(){var x=0;Object.keys(D.days).forEach(function(k){x+=xpDay(k)});D.wts.forEach(function(w){if(!D.days[w.d])x+=10});return x}
 
 // ── the coach ──
 var FACE='<svg viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="6" width="48" height="46" rx="18" fill="#0D1B2A"/><rect x="4" y="14" width="48" height="8" fill="#0C9A5E"/><circle cx="21" cy="31" r="3.4" fill="#fff"/><circle cx="35" cy="31" r="3.4" fill="#fff"/><path d="M19 40q9 7 18 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
 function nextUp(){
-  var d=day(),tk=ticks(tod()),h=new Date().getHours(),sn=todayStr();
+  var d=day(),tk=ticks(tod()),h=hr(),sn=todayStr();
   if(!tk.w)return{h:"Step on the scale",p:"Weight first. Ten seconds and the day has started.",b:"Log weight",a:'data-a="focusw"'};
   if(!tk.m&&h>=5&&h<12)return{h:sn+" day. I will take you through it.",p:"Seven moves, about 45 minutes. I count the sets and time the rest.",b:"Start "+sn+" with coach",a:'data-a="pstart" data-v="'+sn+'"'};
   for(var i=0;i<SLOTS.length;i++){var s=SLOTS[i];if(h>=s.h&&!slotMeal(d,s.id))return{h:"What was "+s.n.toLowerCase()+"?",p:"Two taps. Pick what you ate.",b:"Log "+s.n.toLowerCase(),a:'data-a="meal" data-v="'+s.id+'"'};}
@@ -295,15 +294,14 @@ function celebrate(){
 
 // ── Today ──
 function vToday(){
-  var d=day(),tk=ticks(tod()),nu=nextUp(),P=plan(),h=new Date().getHours();
-  var hi=h<12?"Good morning":h<17?"Good afternoon":"Good evening",xp=xpAll(),lv=Math.floor(xp/150)+1;
-  var out='<header class="head"><div><h1>'+hi+', '+esc(D.pf.n)+'</h1><p>'+new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})+'</p></div>'+
-    '<div class="streak"><b class="num">'+streak()+'</b><span>DAY STREAK</span></div></header>'+
-    '<div class="lvl"><span>Level '+lv+'</span><div class="bar"><i style="width:'+(xp%150/150*100).toFixed(0)+'%"></i></div><span>'+(150-xp%150)+' XP to level '+(lv+1)+'</span></div>';
+  var d=day(),tk=ticks(tod()),nu=nextUp(),P=plan(),h=hr();
+  var hi=h<12?"Good morning":h<17?"Good afternoon":"Good evening";
+  var out='<header class="head"><div><h1>'+hi+', '+esc(D.pf.n)+'</h1><p>'+new Date(tod()+"T12:00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})+'</p></div>'+
+    '<div class="streak"><b class="num">'+streak()+'</b><span>DAY STREAK</span></div></header>';
   out+='<section class="coach"><div class="top">'+FACE+'<div><small>Coach</small><h2>'+esc(nu.h)+'</h2><p>'+esc(nu.p)+'</p></div></div>'+
     (nu.b?'<button class="btn dark" '+nu.a+'>'+esc(nu.b)+'</button>':'')+
     '<p id="pep" style="font-size:14px">'+esc(pep())+'</p><button class="more" data-a="pep">Another word, coach</button></section>';
-  out+='<div class="ticks"><div class="tick'+(tk.w?" on":"")+'">'+(tk.w?"✓ ":"")+'Weight</div><div class="tick'+(tk.f?" on":"")+'">'+(tk.f?"✓ ":"")+'Food</div><div class="tick'+(tk.m?" on":"")+'">'+(tk.m?"✓ ":"")+'Move</div></div>';
+  out+='<div class="ticks">'+[["w","Weight","cardW"],["f","Food","cardF"],["m","Move","cardM"]].map(function(x){return '<button class="tick'+(tk[x[0]]?" on":"")+'" data-a="jump" data-v="'+x[2]+'">'+(tk[x[0]]?"✓ ":"")+x[1]+'</button>'}).join("")+'</div>';
 
   var cw=getCW(),tw=D.wts.filter(function(x){return x.d===tod()})[0];
   out+='<section class="card'+(tk.w?" done":"")+'" id="cardW"><div class="ch"><h3>'+(tk.w?'<i class="ok">✓</i>':'')+'Weight</h3><span>Today\'s target '+planW(tod())+' kg</span></div>';
@@ -320,14 +318,14 @@ function vToday(){
   out+='</section>';
 
   var c=cals(d),ct=calTarget(),pr=prot(d);
-  out+='<section class="card'+(tk.f?" done":"")+'"><div class="ch"><h3>'+(tk.f?'<i class="ok">✓</i>':'')+'Food</h3><span><b class="num">'+n0(c)+'</b> of '+n0(ct)+' kcal</span></div>'+
+  out+='<section class="card'+(tk.f?" done":"")+'" id="cardF"><div class="ch"><h3>'+(tk.f?'<i class="ok">✓</i>':'')+'Food</h3><span><b class="num">'+n0(c)+'</b> of '+n0(ct)+' kcal</span></div>'+
     '<div class="bar"><i class="'+(c>ct?"over":"")+'" style="width:'+Math.min(100,c/ct*100).toFixed(0)+'%"></i></div>'+
     '<div class="muted">Protein '+pr+' of '+P.prot+' g'+(c>ct?' · '+n0(c-ct)+' kcal over':' · '+n0(ct-c)+' kcal left')+'</div><div class="grid2">';
   SLOTS.forEach(function(s){var m=slotMeal(d,s.id);out+='<button class="slot'+(m?" on":"")+'" data-a="meal" data-v="'+s.id+'"><b>'+s.n+'</b><span>'+(m?"✓ "+n0(m.cal||0)+" kcal":"Tap to log")+'</span></button>';});
   out+='</div><button class="btn line small" data-a="meal" data-v="x">Add something extra</button></section>';
 
   var ws=weekStats(),sn=todayStr(),sd=freeEx(d,"str").length;
-  out+='<section class="card'+(tk.m?" done":"")+'"><div class="ch"><h3>'+(tk.m?'<i class="ok">✓</i>':'')+'Move</h3><span>Strength '+ws.str+'/5 · sport '+ws.sport+'/3</span></div>'+
+  out+='<section class="card'+(tk.m?" done":"")+'" id="cardM"><div class="ch"><h3>'+(tk.m?'<i class="ok">✓</i>':'')+'Move</h3><span>Strength '+ws.str+'/5 · sport '+ws.sport+'/3</span></div>'+
     (sd?'<button class="btn on" data-a="nav" data-v="train">✓ '+sn+' done today</button>':'<button class="btn go" data-a="pstart" data-v="'+sn+'">Start '+sn+' with coach</button>')+
     '<div class="chips">'+moveChips(d)+'</div></section>';
 
@@ -355,7 +353,7 @@ function moveChips(d){
 
 // ── Train ──
 function vTrain(){
-  var d=day(),sn=pick||todayStr(),ws=weekStats(),stp=d.steps||0,done=freeEx(d,"str").length;
+  var d=day(),sn=pick||todayStr(),ws=weekStats(),done=freeEx(d,"str").length;
   var out='<header class="head"><div><h1>Train</h1><p>Strength '+ws.str+' of 5 · sport '+ws.sport+' of 3 this week</p></div></header>';
   out+='<section class="coach"><div class="top">'+FACE+'<div><small>Coach</small><h2>'+(sn==="Hotel"?"Hotel room circuit":sn+" day")+'</h2><p>I show each move, count your sets, time the rest and remember the weight you used.</p></div></div>'+
     '<button class="btn dark" data-a="pstart" data-v="'+sn+'">'+(done&&!pick?"Train again":"Start with coach")+'</button></section>';
@@ -363,9 +361,7 @@ function vTrain(){
     STR[sn].map(function(x){var l=D.lift[x[0]];return '<li>'+esc(x[0])+' <span>'+x[1]+(l?" · last "+l+" kg":"")+'</span></li>'}).join("")+'</ol>'+
     '<div class="lbl">Pick another session</div><div class="chips">'+STRN.concat(["Hotel"]).map(function(n){return '<button class="btn small '+(n===sn?"on":"line")+'" data-a="pick" data-v="'+n+'">'+n+'</button>'}).join("")+'</div>'+
     (done?'':'<button class="btn line small" data-a="move" data-v="str">Mark '+todayStr()+' done without the coach</button>')+'</section>';
-  out+='<section class="card"><div class="ch"><h3>Other movement</h3><span>One tap each</span></div><div class="chips">'+moveChips(d)+'</div>'+
-    '<div class="lbl">Steps today</div><div class="chips">'+[[5000,"5k"],[8000,"8k"],[10000,"10k+"]].map(function(x){var on=stp===x[0];return '<button class="btn small '+(on?"on":"line")+'" data-a="steps" data-v="'+x[0]+'">'+(on?"✓ ":"")+x[1]+'</button>'}).join("")+'</div>'+
-    (/\/wellness\//.test(location.pathname)?'<p><a href="./gym/">Open the detailed gym log</a></p>':'')+'</section>';
+  out+='<section class="card"><div class="ch"><h3>Other movement</h3><span>One tap each</span></div><div class="chips">'+moveChips(d)+'</div></section>';
   return out;
 }
 
@@ -417,13 +413,14 @@ function weekReview(){
   var tn=dnum(tod()),ses=0,wi=0,kc=0,kd=0,br=0;
   for(var i=0;i<7;i++){var k=kOf(tn-i),d=D.days[k]||{};ses+=freeEx(d,"str").length?1:0;wi+=D.wts.some(function(x){return x.d===k})?1:0;if(cals(d)){kc+=cals(d);kd++;}br+=(d.br||[]).length;}
   var a=avg7(),b=avg7(kOf(tn-7)),chg=a!=null&&b!=null?+(a-b).toFixed(1):null;
-  var L=["Weighed in "+wi+" of 7 days.","Trained strength "+ses+" times.",kd?"Averaged "+n0(kc/kd)+" kcal on the "+kd+" days you logged food.":"Food went unlogged this week.","Breathing sessions: "+br+"."];
+  var hb=0,wd=0;for(var j=0;j<7;j++){var dj=D.days[kOf(tn-j)]||{};hb+=Object.keys(dj.h||{}).filter(function(x){return dj.h[x]}).length;wd+=(dj.water||0)>=10?1:0;}
+  var L=["Weighed in "+wi+" of 7 days.","Trained strength "+ses+" times.",kd?"Averaged "+n0(kc/kd)+" kcal on the "+kd+" days you logged food.":"Food went unlogged this week.","Breathing sessions: "+br+".","Habits ticked "+hb+" of "+(7*HAB.length)+". Water target met on "+wd+" days."];
   if(chg!=null)L.push("7-day average moved "+(chg<=0?"down ":"up ")+Math.abs(chg).toFixed(1)+" kg.");
   L.push(wi>=5&&ses>=3?"That is a strong week. Repeat it.":wi<5?"Fix the weigh-ins first. Everything else in the plan reads off that number.":"Add one more strength session next week.");
   return L;
 }
 function vJourney(){
-  var P=plan(),cw=getCW(),xp=xpAll(),out='<header class="head"><div><h1>The journey</h1><p>'+P.sw+' kg to '+P.gw+' kg by '+fmtD(P.e)+'</p></div><div class="streak"><b class="num">'+(Math.floor(xp/150)+1)+'</b><span>LEVEL</span></div></header>';
+  var P=plan(),cw=getCW(),out='<header class="head"><div><h1>The journey</h1><p>'+P.sw+' kg to '+P.gw+' kg by '+fmtD(P.e)+'</p></div><div class="streak"><b class="num">'+streak()+'</b><span>DAY STREAK</span></div></header>';
   out+='<section class="card"><div class="stats"><div><b>'+P.sw+'</b><span>Start</span></div><div><b>'+cw.toFixed(1)+'</b><span>Now</span></div><div><b>'+Math.max(0,P.sw-cw).toFixed(1)+'</b><span>Lost</span></div><div><b>'+Math.max(0,cw-P.gw).toFixed(1)+'</b><span>To go</span></div></div>'+
     chart()+'<div class="legend"><span><i></i>Your 7-day average</span><span><i class="p"></i>Target</span></div></section>';
   out+='<section class="coach"><div class="top">'+FACE+'<div><small>Coach · last 7 days</small><h2>Week in review</h2></div></div><ul style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;font-size:15px">'+weekReview().map(function(l){return '<li>'+esc(l)+'</li>'}).join("")+'</ul></section>';
@@ -555,8 +552,8 @@ function parseEx(x){var m,e={n:x[0],spec:x[1],type:x[2],cue:x[3],sets:1};
   else{m=/^(\d+)×(.+)$/.exec(x[1]);e.sets=+m[1];e.reps=m[2];}
   return e}
 function stopTm(){clearInterval(tm);tm=0}
-function runTm(){stopTm();tm=setInterval(function(){
-  var o=S||B;if(!o)return stopTm();o.left--;var el=$("pT");if(el)el.textContent=S?mmss(o.left):o.left;
+function runTm(){stopTm();var o0=S||B;o0.end=Date.now()+o0.left*1000;tm=setInterval(function(){
+  var o=S||B;if(!o)return stopTm();o.left=Math.max(0,Math.round((o.end-Date.now())/1000));var el=$("pT");if(el)el.textContent=S?mmss(o.left):o.left;
   if(o.left<=3&&o.left>0&&S)beep();
   if(o.left<=0){stopTm();if(S){beep(2);var f=S.after;S.after=null;f();}else bNext();}
 },1000);}
@@ -591,7 +588,7 @@ function pRender(){
   var e=S.list[Math.min(S.i,S.list.length-1)],n=S.list.length,out='<div class="player"><div class="in">';
   if(S.phase==="done"){
     out+='<div class="stage"><canvas id="fig" width="420" height="420"></canvas></div><h2>'+esc(S.name)+' session complete</h2>'+
-      '<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>'+S.min+'</b><span>Minutes</span></div><div><b>'+S.sets+'</b><span>Sets</span></div><div><b>+30</b><span>XP</span></div></div>'+
+      '<div class="stats" style="grid-template-columns:repeat(2,1fr)"><div><b>'+S.min+'</b><span>Minutes</span></div><div><b>'+S.sets+'</b><span>Sets</span></div></div>'+
       '<div class="cue">'+FACE+'<span>Logged for today. Eat your protein within the hour.</span></div><button class="btn go" data-a="pclose">Done</button>';
   }else{
     out+='<div class="row between"><b>'+esc(S.name)+' · move '+(S.i+1)+' of '+n+'</b><div class="row"><button class="btn line small" data-a="voice">'+(D.voice?"Voice on":"Voice off")+'</button><button class="btn line small" data-a="pend">End</button></div></div>'+
@@ -628,7 +625,7 @@ function bNext(){
     var n=B.ex.n;stopTm();B=null;
     var k=tod();if(!D.days[k])D.days[k]=blank();(D.days[k].br=D.days[k].br||[]).push({n:n,a:timeStr()});save();
     say("Done. Notice how that feels.");beep(2);
-    $("playerHost").innerHTML='<div class="player"><div class="in" style="justify-content:center"><div class="orbwrap"><div class="orb" style="transform:scale(.8)">✓</div></div><h2 style="text-align:center">'+n+' complete</h2><div class="cue">'+FACE+'<span>+10 XP. Carry that calm into the next hour.</span></div><button class="btn go" data-a="pclose">Done</button></div></div>';
+    $("playerHost").innerHTML='<div class="player"><div class="in" style="justify-content:center"><div class="orbwrap"><div class="orb" style="transform:scale(.8)">✓</div></div><h2 style="text-align:center">'+n+' complete</h2><div class="cue">'+FACE+'<span>Carry that calm into the next hour.</span></div><button class="btn go" data-a="pclose">Done</button></div></div>';
     return;
   }
   var s=B.steps[B.i],done=B.steps.slice(0,B.i).reduce(function(a,x){return a+x[1]},0);
@@ -653,6 +650,7 @@ var A={
   nav:function(v){view=v;wEdit=false;resetArm=false;if(v!=="train")pick=null;render();window.scrollTo(0,0);},
   noop:function(){},
   pep:function(){D.ci=(D.ci||0)+1;save();var t=pep();$("pep").textContent=t;say(t);},
+  jump:function(v){var c=$(v);if(c)c.scrollIntoView({behavior:"smooth",block:"start"});},
   focusw:function(){var c=$("cardW");if(c)c.scrollIntoView({behavior:"smooth",block:"center"});var i=$("wIn");if(i)i.focus();},
   wstep:function(v){var i=$("wIn");i.value=(Math.round(((parseFloat(i.value)||getCW()||80)+parseFloat(v))*10)/10).toFixed(1);},
   wedit:function(){wEdit=true;render();},
