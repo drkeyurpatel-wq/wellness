@@ -242,6 +242,7 @@ a{color:var(--accent);font-weight:700}
 <canvas id="fx"></canvas>
 <div id="toast" role="status"></div>
 <script src="foods.js"></script>
+<script>window.addEventListener("load",function(){setTimeout(function(){var s=document.createElement("script");s.src="foods-more.js";s.onload=function(){document.dispatchEvent(new Event("foodsmore"))};document.head.appendChild(s)},400)});</script>
 <script>
 (function(){
 "use strict";
@@ -306,6 +307,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 function n0(x){return Math.round(x).toLocaleString("en-IN")}
 function mmss(s){s=Math.max(0,s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
 function $(id){return document.getElementById(id)}
+function r1(v){return Math.round(v*10)/10}
 function toast(m){var el=$("toast");el.textContent=m;el.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(function(){el.classList.remove("show")},1900)}
 
 // ── plan: you choose the pace; calories, movement and the finish date follow from it ──
@@ -409,18 +411,19 @@ function celebrate(){
   var k=tod(),d=D.days[k];if(!d||d.cf||ticks(k).n<3)return;d.cf=true;save();confetti();beep(2);toast("Day complete · streak "+streak());}
 
 // ── food library ──
-var CATS=[["usual","Your usuals"],["plan","On plan"],["roti","Roti & bread"],["rice","Rice"],["dal","Dal & curry"],["sabzi","Sabzi & salad"],["gujarati","Gujarati"],["south","South Indian"],["breakfast","Breakfast"],["egg","Eggs"],["dairy","Dairy"],["protein","Protein"],["nuts","Nuts"],["fruit","Fruit"],["drinks","Drinks"],["snacks","Street & snacks"],["sweets","Sweets"],["out","Eating out"],["pack","Packaged"],["my","My foods"]];
+var CATS=[["usual","Your usuals"],["plan","On plan"],["roti","Roti & bread"],["rice","Rice"],["dal","Dal & curry"],["sabzi","Sabzi & salad"],["gujarati","Gujarati"],["south","South Indian"],["breakfast","Breakfast"],["egg","Eggs"],["dairy","Dairy"],["protein","Protein"],["nuts","Nuts"],["fruit","Fruit"],["drinks","Drinks"],["snacks","Street & snacks"],["sweets","Sweets"],["out","Eating out"],["pack","Packaged"],["w","Raw & world foods"],["my","My foods"]];
 function allFoods(slot){var p=[];Object.keys(MEALS).forEach(function(s){if(!slot||s===slot||slot==="x")MEALS[s].forEach(function(m){p.push([m[0],"1 plate",m[1],m[2],"plan"])})});
   return(D.my||[]).concat(p,window.FOODS||[])}
 function foodByName(n,slot){var a=allFoods(slot);for(var i=0;i<a.length;i++)if(a[i][0]===n)return a[i];return null}
 function foodSearch(q,cat,slot){
   var a=allFoods(slot),out;q=(q||"").trim().toLowerCase();
-  if(q){var tk=q.split(/\s+/);out=a.filter(function(f){var n=f[0].toLowerCase();return tk.every(function(t){return n.indexOf(t)>=0})});
-    var rank=function(f){var n=f[0].toLowerCase();return(f[4]==="my"?0:f[4]==="x"?40:10)+(n.indexOf(q)===0?0:n.indexOf(" "+q)>=0?4:8)+Math.min(9,n.length/12)-(D.fav[f[0]]?6:0)};
+  if(q){q=q.replace(/['’]/g,"");var tk=q.split(/\s+/);out=a.filter(function(f){var n=f[0].toLowerCase().replace(/['’]/g,"");return tk.every(function(t){return n.indexOf(t)>=0})});
+    var rank=function(f){var n=f[0].toLowerCase();return(f[4]==="my"?0:f[4]==="x"?40:f[4]==="w"?22:f[4]==="pack"?24:10)+(n.indexOf(q)===0?0:n.indexOf(" "+q)>=0?4:8)+Math.min(9,n.length/12)-(D.fav[f[0]]?6:0)};
     out.sort(function(x,y){return rank(x)-rank(y)});return out.slice(0,40);}
   if(cat==="usual"){var names=Object.keys(D.fav||{}).sort(function(x,y){return D.fav[y]-D.fav[x]}).slice(0,14);return names.map(function(n){return foodByName(n,slot)}).filter(Boolean);}
   return a.filter(function(f){return f[4]===cat}).slice(0,80);
 }
+function servG(u){var m=/(\d+(?:\.\d+)?)\s*(g|ml)\)?\s*$/.exec(u||"");return m&&+m[1]>0?{g:+m[1],u:m[2]}:null}
 function foodRows(list){
   if(!list.length)return '<div class="muted">Nothing found. Add it below as your own food.</div>';
   return list.map(function(f){return '<button class="opt" data-a="fpick" data-n="'+esc(f[0])+'"><span>'+esc(f[0])+'<br><span class="muted">'+esc(f[1])+(f[3]?' · '+f[3]+' g protein':'')+'</span></span><em>'+f[2]+' kcal</em></button>'}).join("");
@@ -516,7 +519,8 @@ function vFood(){
     if(it.length)out+='<div>'+it.map(function(m){var ix=d.meals.indexOf(m);return '<div class="ms"><div><b>'+esc(m.x)+'</b><br><span>'+(m.q&&m.u?(m.q!==1?m.q+' × ':'')+esc(m.u)+' · ':'')+(m.p?m.p+' g protein':'')+'</span></div><div class="row" style="flex-wrap:nowrap"><span class="num" style="font-weight:800;color:var(--ink)">'+n0(m.cal||0)+'</span><button class="xb" data-a="delfood" data-v="'+ix+'" aria-label="Remove">×</button></div></div>'}).join("")+'</div>';
     out+='<button class="btn '+(it.length?"line":"go")+' small" data-a="food" data-v="'+s.id+'">Add '+(s.id==="x"?"a snack or drink":"to "+s.n.toLowerCase())+'</button></section>';
   });
-  out+='<p class="muted" style="text-align:center">'+((window.FOODS||[]).length+(D.my||[]).length)+' foods in the library. Values are per usual serving and are estimates.</p>';
+  out+='<section class="card"><div class="ch"><h3>'+chip("food",!!d.closed)+(d.closed?"Today's log is finished":"Done eating for today?")+'</h3></div><p class="muted">'+(d.closed?"Adding or removing food reopens it.":"Finish the log and see what a day like today does to your weight.")+'</p><button class="btn '+(d.closed?"line":"go")+'" data-a="closeday">'+(d.closed?"See today's result":"Finish today's log")+'</button></section>';
+  out+='<p class="muted" style="text-align:center">'+n0((window.FOODS||[]).length+(D.my||[]).length)+' foods: Indian home food, restaurant dishes, packaged brands sold in India and raw ingredients. Packaged values come from the label; cooked dishes are estimates.</p>';
   return out;
 }
 
@@ -698,6 +702,16 @@ function vSheet(){
   var head=function(t){return '<div class="scrim" data-a="closesheet"><div class="sheet" data-a="noop"><div class="row between"><h3>'+t+'</h3><button class="btn line small" data-a="closesheet">Close</button></div>'};
   if(sheet.t==="rewards"){var cur=ms(),rows="";for(var i=0;i<Math.min(12,cur.length+2);i++){var m=cur[i]||{};rows+='<div class="row"><input class="inp" id="rwN'+i+'" type="text" placeholder="Reward" value="'+esc(m.r||"")+'" style="flex:2" aria-label="Reward '+(i+1)+'"><input class="inp" id="rwK'+i+'" type="number" inputmode="decimal" placeholder="kg" value="'+(m.kg||"")+'" style="flex:1" aria-label="Weight for reward '+(i+1)+'"></div>';}
     return head("My rewards")+'<p class="muted">What you earn, and the weight that earns it. Leave a row empty to drop it.</p>'+rows+'<button class="btn go" data-a="saverewards">Save rewards</button></div></div>';}
+  if(sheet.t==="close"){var d=day(),w=getCW(),P=plan(),eat=cals(d),pr=prot(d),rest=Math.round(bmr(w)*1.2),mv=burn(d),def=rest+mv-eat,wk=def*7/7700,o=head("Today's result");
+    var row=function(a,b){return '<div class="ms"><div><b>'+a+'</b></div><span class="num" style="font-weight:800;color:var(--ink)">'+b+'</span></div>'};
+    if(eat<1200)o+='<div class="big" style="font-size:30px">'+n0(eat)+' <small>kcal logged</small></div><p>The log looks incomplete. Add the missing meals and finish again for a real number.</p>';
+    else{var w5=w-wk*5;
+      o+='<div class="lbl">A week of days like today</div><div class="big">'+(wk>=0?"−":"+")+Math.abs(wk).toFixed(1)+' <small>kg</small></div>'+
+        '<div class="row"><span class="pill '+(wk>=pace()-.1?"good":"bad")+'">'+(Math.abs(wk-pace())<=.1?"On plan":wk>pace()?"Faster than plan":"Slower than plan")+'</span><span class="muted">Plan: '+pace()+' kg a week</span></div>'+
+        '<p><b>Five weeks like today: '+w.toFixed(1)+' → '+w5.toFixed(1)+' kg.</b> '+(def>0&&w>P.gw?'At this pace, '+P.gw+' kg around '+fmtD(kOf(dnum(tod())+Math.ceil((w-P.gw)*7700/def)))+'.':def<=0?'Today ran '+n0(-def)+' kcal over what you burnt.':'')+'</p>'+
+        (wk>1.4?'<p class="muted">Faster than about 1 kg a week costs muscle. Eat to the budget tomorrow.</p>':'');}
+    o+=row("Eaten",n0(eat)+" kcal")+row("Burnt at rest",n0(rest)+" kcal")+row("Burnt moving",n0(mv)+" kcal")+row(def>=0?"Deficit":"Surplus",n0(Math.abs(def))+" kcal")+row("Protein",pr+" of "+P.prot+" g");
+    return o+'<p class="muted">An estimate from your logged food, steps and activity. The scale is the judge.</p><button class="btn go" data-a="closesheet">Done</button></div></div>';}
   if(sheet.t==="w"){var ex=D.wts.filter(function(x){return x.d===sheet.d})[0],ph=(ex?ex.w:rawW()).toFixed(1);
     return head(sheet.d===tod()?"Today's weight":"Weight on "+fmtD(sheet.d))+
       (sheet.pick?'<label class="field"><span class="lbl">Day</span><input id="wD" type="date" value="'+sheet.d+'" max="'+tod()+'"></label>':'')+
@@ -718,14 +732,15 @@ function vSheet(){
   }
   // food
   var sl=SLOTS.filter(function(s){return s.id===sheet.slot})[0],o=head(sl?sl.n:"Snack or drink"),pk=sheet.pick?foodByName(sheet.pick,sheet.slot):null;
-  if(pk){var q=sheet.qty;
+  if(pk){var q=sheet.qty,G=servG(pk[1]);
     o+='<div class="card"><div class="row between"><div><b style="font-size:18px">'+esc(pk[0])+'</b><br><span class="muted">'+esc(pk[1])+' = '+pk[2]+' kcal'+(pk[3]?', '+pk[3]+' g protein':'')+'</span></div><button class="btn line small" data-a="fpick" data-n="">Back</button></div>'+
       '<div class="lbl">How many servings</div><div class="lift"><button data-a="fqty" data-v="-0.5">−½</button><input id="fQty" type="number" inputmode="decimal" step="0.5" value="'+q+'" aria-label="Servings"><button data-a="fqty" data-v="0.5">+½</button></div>'+
-      '<div class="big" style="font-size:34px">'+n0(pk[2]*q)+' <small>kcal · '+(Math.round(pk[3]*q*10)/10)+' g protein</small></div><button class="btn go" data-a="fadd">Add to '+(sl?sl.n.toLowerCase():"today")+'</button></div>';
+      (G?'<div class="lbl">Or the amount in '+G.u+'</div><input class="inp" id="fG" type="number" inputmode="decimal" placeholder="e.g. '+Math.round(G.g*1.5)+'" value="'+(sheet.g||"")+'" aria-label="Amount in '+G.u+'">':'')+
+      '<div class="big" id="fTot" style="font-size:34px">'+n0(pk[2]*q)+' <small>kcal · '+(Math.round(pk[3]*q*10)/10)+' g protein</small></div><button class="btn go" data-a="fadd">Add to '+(sl?sl.n.toLowerCase():"today")+'</button></div>';
     return o+'</div></div>';
   }
   var hasFav=Object.keys(D.fav||{}).length>0,cat=sheet.cat||(hasFav?"usual":sl&&MEALS[sl.id]?"plan":"roti");
-  o+='<input class="inp" id="fq" type="search" placeholder="Search 1,000+ foods: roti, dal, dhokla, Maggi…" value="'+esc(sheet.q||"")+'" autocomplete="off" aria-label="Search foods">'+
+  o+='<input class="inp" id="fq" type="search" placeholder="Search '+n0(Math.floor(((window.FOODS||[]).length)/1000)*1000)+'+ foods: roti, dal, Amul, Maggi…" value="'+esc(sheet.q||"")+'" autocomplete="off" aria-label="Search foods">'+
     '<div class="catrow" id="fcats"'+(sheet.q?' hidden':'')+'>'+CATS.filter(function(c){return(c[0]!=="usual"||hasFav)&&(c[0]!=="my"||(D.my||[]).length)}).map(function(c){return '<button class="'+(c[0]===cat?"on":"")+'" data-a="fcat" data-v="'+c[0]+'">'+c[1]+'</button>'}).join("")+'</div>'+
     '<div class="list" id="fres">'+foodRows(foodSearch(sheet.q,cat,sheet.slot))+'</div>'+
     '<div class="lbl">Not in the list? Add your own</div><input class="inp" id="myN" type="text" placeholder="Name of the food" aria-label="Food name">'+
@@ -735,7 +750,7 @@ function vSheet(){
 }
 function logFood(name,serving,q,kcal,p){
   var slot=sheet.slot;sheet=null;D.fav=D.fav||{};D.fav[name]=(D.fav[name]||0)+1;
-  upd(function(d){d.meals=d.meals||[];d.meals.push({t:timeStr(),s:slot,x:name,u:serving,q:q,cal:Math.round(kcal*q),p:Math.round(p*q*10)/10});});
+  upd(function(d){d.closed=false;d.meals=d.meals||[];d.meals.push({t:timeStr(),s:slot,x:name,u:serving,q:q,cal:Math.round(kcal*q),p:Math.round(p*q*10)/10});});
   toast("Logged · "+n0(kcal*q)+" kcal");
 }
 
@@ -900,14 +915,15 @@ var A={
   // food
   food:function(v){sheet={t:"food",slot:v,q:"",cat:"",pick:"",qty:1};renderSheet();},
   fcat:function(v){sheet.cat=v;reSheet();},
-  fpick:function(v,b){sheet.pick=b.dataset.n;sheet.qty=1;reSheet();},
-  fqty:function(v){var i=$("fQty");sheet.qty=Math.max(.5,Math.round(((parseFloat(i.value)||1)+parseFloat(v))*2)/2);reSheet();},
-  fadd:function(){var f=foodByName(sheet.pick,sheet.slot),q=parseFloat($("fQty").value);if(!f)return;if(!(q>0&&q<=20)){toast("Enter how many servings");return;}logFood(f[0],f[1],q,f[2],f[3]);},
+  fpick:function(v,b){sheet.pick=b.dataset.n;sheet.qty=1;sheet.g="";reSheet();},
+  fqty:function(v){var i=$("fQty");sheet.qty=Math.max(.5,Math.round(((parseFloat(i.value)||1)+parseFloat(v))*2)/2);sheet.g="";reSheet();},
+  fadd:function(){var f=foodByName(sheet.pick,sheet.slot),q=parseFloat($("fQty").value);if(!f)return;if(!(q>0&&q<=60)){toast("Enter how much you had");return;}var G=servG(f[1]),g=parseFloat(($("fG")||{}).value);if(G&&g>0)logFood(f[0],r1(g)+" "+G.u,1,f[2]*g/G.g,f[3]*g/G.g);else logFood(f[0],f[1],q,f[2],f[3]);},
   fsize:function(v,b){logFood(b.dataset.n,"rough estimate",1,+b.dataset.c,+b.dataset.p);},
   myadd:function(){var n=$("myN").value.trim(),k=Math.round(parseFloat($("myK").value)),p=parseFloat($("myP").value)||0;
     if(!n){toast("Give the food a name");return;}if(!(k>=0&&k<5000)){toast("Enter its calories");return;}
     D.my=(D.my||[]).filter(function(f){return f[0]!==n});D.my.unshift([n,"1 serving",k,p,"my"]);logFood(n,"1 serving",1,k,p);},
-  delfood:function(v){upd(function(d){d.meals.splice(+v,1);});},
+  delfood:function(v){upd(function(d){d.closed=false;d.meals.splice(+v,1);});},
+  closeday:function(){var k=tod();if(!D.days[k])D.days[k]=blank();D.days[k].closed=true;save();render();sheet={t:"close"};renderSheet();},
   // movement
   actsheet:function(){sheet={t:"act",a:null,min:30,mi:1};renderSheet();},
   apick:function(v){sheet.a=+v<0?null:+v;reSheet();},
@@ -951,7 +967,11 @@ var A={
 };
 document.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(!b)return;if(A[b.dataset.a])A[b.dataset.a](b.dataset.v,b);});
 // live food search: only the result list is redrawn, so the keyboard stays up
+document.addEventListener("foodsmore",function(){if(sheet&&sheet.t==="food"&&!sheet.pick){var q=$("fq");if(q&&q.value.trim())q.dispatchEvent(new Event("input",{bubbles:true}));}else if(view==="food"&&!sheet)render();});
 document.addEventListener("input",function(e){
+  if((e.target.id==="fG"||e.target.id==="fQty")&&sheet&&sheet.pick){var f=foodByName(sheet.pick,sheet.slot),G=f&&servG(f[1]),v=parseFloat(e.target.value);if(!f||!(v>0))return;
+    if(e.target.id==="fG"){if(!G)return;sheet.g=e.target.value;sheet.qty=Math.round(v/G.g*100)/100;$("fQty").value=sheet.qty;}else{sheet.qty=v;sheet.g="";if($("fG"))$("fG").value="";}
+    $("fTot").innerHTML=n0(f[2]*sheet.qty)+' <small>kcal · '+r1(f[3]*sheet.qty)+' g protein</small>';return;}
   if(e.target.id!=="fq"||!sheet||sheet.t!=="food")return;
   sheet.q=e.target.value;var c=$("fcats");if(c)c.hidden=!!sheet.q.trim();
   var hasFav=Object.keys(D.fav||{}).length>0;
