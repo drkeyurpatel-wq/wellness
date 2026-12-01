@@ -52,7 +52,7 @@ button:active{transform:scale(.97)}
 .hero-top h1{font-family:var(--display);font-weight:800;font-size:30px;line-height:1.05;letter-spacing:-.5px}
 .flame{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.18);border-radius:999px;padding:7px 12px 7px 9px;font-weight:700;font-size:14px;flex:none}
 .flame b{font-family:var(--display);font-size:18px;line-height:1}
-.ringwrap{position:relative;width:212px;height:212px;margin:4px auto 2px;z-index:1}
+.ringwrap{display:block;padding:0;color:inherit;position:relative;width:212px;height:212px;margin:4px auto 2px;z-index:1}
 .ringwrap svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
 .ringt{fill:none;stroke:rgba(255,255,255,.22);stroke-width:14}
 .ringp{fill:none;stroke:#fff;stroke-width:14;stroke-linecap:round}
@@ -173,6 +173,15 @@ a{color:var(--accent);font-weight:700}
 .legend{display:flex;gap:16px;font-size:13px;color:var(--muted)}
 .legend i{display:inline-block;width:18px;height:0;border-top:3px solid var(--accent);vertical-align:middle;margin-right:5px}
 .legend i.p{border-top:2px dashed var(--muted)}
+.legend i.t{border-top:3px solid var(--ink)}
+.legend i.d{width:10px;height:10px;border:0;border-radius:50%;background:var(--accent)}
+.legend{flex-wrap:wrap;gap:6px 14px}
+.kpd{font-family:var(--display);font-weight:800;font-size:60px;line-height:1;text-align:center;font-variant-numeric:tabular-nums;padding:6px 0}
+.kpd small{font-size:22px;font-weight:600;color:var(--muted)}
+.kpd.ph{color:var(--muted);opacity:.35}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kp button{min-height:60px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);font-family:var(--display);font-weight:800;font-size:26px}
+.hrow{flex:1;text-align:left;min-height:48px}
 .chart svg{display:block;width:100%;height:auto}
 .chart text{font-family:var(--body);font-size:11px;fill:var(--muted)}
 .skins{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
@@ -273,14 +282,14 @@ var BRX=[
  {n:"Bhramari",d:"Settles anxiety · about 90 seconds",mk:function(){var s=[];for(var i=0;i<7;i++)s.push(["Deep breath in",4,"in"],["Hum it out",8,"out"]);return s}}
 ];
 var D={v:4,pf:null,days:{},wts:[],por:{},ltr:"",lift:{},voice:true,ci:0};
-var view="today",wEdit=false,sheet=null,pick=null,resetArm=false;
+var view="today",sheet=null,pick=null,resetArm=false;
 
 function load(){
   try{var s=localStorage.getItem(KEY);if(s){var o=JSON.parse(s);if(o&&typeof o==="object")for(var k in o)D[k]=o[k];}}catch(e){}
   try{localStorage.removeItem("kw-html-2");}catch(e){}   // the earlier app's records are retired
   if(!D.days||typeof D.days!=="object")D.days={};
   if(!Array.isArray(D.wts))D.wts=[];
-  if(!D.por)D.por={};if(!D.lift)D.lift={};if(!D.fav)D.fav={};if(!D.my)D.my=[];
+  if(!D.por)D.por={};if(!D.lift)D.lift={};if(!D.fav)D.fav={};if(!D.my)D.my=[];TRC=null;CV=null;
   migrate();
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){}}
@@ -317,8 +326,17 @@ function plan(){var f=D.pf,e=kOf(dnum(f.sd)+Math.max(1,curve().length-1));return
 function planW(k){var c=curve(),i=dnum(k)-dnum(D.pf.sd);return +c[Math.max(0,Math.min(c.length-1,i))].toFixed(1)}
 function holding(){return !!D.pf&&(avg7()||getCW())<=D.pf.gw+.3}
 function maintain(){return Math.round(tdee(D.pf.gw)/50)*50}
-function getCW(){return D.wts.length?D.wts[D.wts.length-1].w:(D.pf?D.pf.sw:0)}
-function avg7(k){var t=dnum(k||tod());var v=D.wts.filter(function(x){return dnum(x.d)<=t&&dnum(x.d)>t-7});if(!v.length)return null;return +(v.reduce(function(a,x){return a+x.w},0)/v.length).toFixed(1)}
+var TRC=null;
+// Trend weight. Each new reading moves the trend a fifth of the way toward it, so one morning's swing
+// from water, food or digestion barely shifts it, while real loss shows within a few days.
+function trendMap(){if(TRC)return TRC;var m={},t=null,prev=null;D.wts.forEach(function(x){if(t==null)t=x.w;else t+=(1-Math.pow(.8,Math.max(1,dnum(x.d)-dnum(prev))))*(x.w-t);m[x.d]=t;prev=x.d;});return TRC=m}
+function trendAt(k){var m=trendMap(),t=k||tod(),r=null;for(var i=0;i<D.wts.length;i++){if(D.wts[i].d<=t)r=m[D.wts[i].d];else break;}return r}
+function rawW(){return D.wts.length?D.wts[D.wts.length-1].w:(D.pf?D.pf.sw:0)}
+function getCW(){var t=trendAt();return t==null?(D.pf?D.pf.sw:0):+t.toFixed(1)}
+function avg7(k){var t=trendAt(k);return t==null?null:+t.toFixed(1)}
+// One place that changes weigh-ins. The plan always starts at the first weigh-in.
+function setWeight(k,w){D.wts=D.wts.filter(function(x){return x.d!==k});if(w!=null)D.wts.push({d:k,w:w});D.wts.sort(function(a,b){return a.d<b.d?-1:1});TRC=null;CV=null;
+  if(D.pf&&D.wts.length){var f=D.wts[0];if(D.pf.sd!==f.d||D.pf.sw!==f.w){D.pf.sd=f.d;D.pf.sw=f.w;if(!D.msc&&!(D.un||[]).length)D.ms=ladder(f.w,D.pf.gw);}}}
 function calTarget(){return holding()?maintain():intake(avg7()||getCW())}
 function weekPlan(){var t=dnum(tod()),dow=(new Date(tod()+"T12:00:00").getDay()+6)%7,a=Math.max(t-dow,dnum(D.pf.sd)),b=t-dow+6;return{from:kOf(a),to:kOf(b),w0:planW(kOf(a)),w1:planW(kOf(b))}}
 function phases(){var c=curve(),f=D.pf,out=[],m=Math.floor((f.sw-.01)/5)*5;
@@ -409,7 +427,7 @@ function foodRows(list){
 // ── what to do now ──
 function nextUp(){
   var d=day(),tk=ticks(tod()),h=hr(),sn=todayStr();
-  if(!tk.w)return{h:"Step on the scale",p:"Weight first. Ten seconds and the day has started.",b:"Log weight",a:'data-a="focusw"'};
+  if(!tk.w)return{h:"Step on the scale",p:"Weight first. Ten seconds and the day has started.",b:"Log weight",a:'data-a="wopen"'};
   if(!tk.m&&h>=5&&h<12)return{h:sn+" day. I will take you through it.",p:"Seven moves, about 45 minutes. I count the sets and time the rest.",b:"Start "+sn+" with coach",a:'data-a="pstart" data-v="'+sn+'"'};
   for(var i=0;i<SLOTS.length;i++){var s=SLOTS[i];if(h>=s.h&&!slotItems(d,s.id).length)return{h:"What was "+s.n.toLowerCase()+"?",p:"Search the food library or pick from your usuals.",b:"Log "+s.n.toLowerCase(),a:'data-a="food" data-v="'+s.id+'"'};}
   if(!tk.m)return{h:sn+" day is still open",p:"Train with me now, or log what you did on the Move tab.",b:"Start "+sn+" with coach",a:'data-a="pstart" data-v="'+sn+'"'};
@@ -428,7 +446,7 @@ function pep(){
   if(lost>0)L.push(lost.toFixed(1)+" kg gone since "+fmtD(P.s)+". "+Math.max(0,cw-P.gw).toFixed(1)+" to go.");
   L.push("Strength "+ws.str+" of 5 this week, sport "+ws.sport+" of 3, "+n0(ws.kcal)+" kcal burnt. "+(ws.str<5?"The next session is the one that counts.":"Full week. Well trained."));
   L.push("Protein first at every meal. It holds the muscle while the weight comes off.");
-  L.push("Trust the 7-day average over any single morning on the scale.");
+  L.push("One morning on the scale means little: water, food and digestion move it a kilo either way. The trend is the number to trust.");
   return L[(D.ci||0)%L.length];
 }
 
@@ -439,8 +457,8 @@ function vToday(){
   var pc=Math.max(0,Math.min(1,(P.sw-cw0)/Math.max(.1,P.sw-P.gw))),RC=2*Math.PI*92;
   var out='<section class="hero"><div class="hero-top"><div><p>'+hi+' · '+new Date(tod()+"T12:00:00").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"})+'</p><h1>'+esc(D.pf.n)+'</h1></div>'+
     '<div class="flame">'+ico("flame")+'<b>'+st+'</b>day'+(st===1?"":"s")+'</div></div>'+
-    '<div class="ringwrap"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="ringt" cx="110" cy="110" r="92"/><circle class="ringp" cx="110" cy="110" r="92" stroke-dasharray="'+RC.toFixed(1)+'" style="stroke-dashoffset:'+(RC*(1-Math.max(.012,pc))).toFixed(1)+'"/></svg>'+
-    '<div class="ringc"><small>Now</small><b id="heroW" data-to="'+cw0.toFixed(1)+'">'+cw0.toFixed(1)+'</b><span>kg</span></div></div>'+
+    '<button class="ringwrap" data-a="wopen" aria-label="Log weight"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="ringt" cx="110" cy="110" r="92"/><circle class="ringp" cx="110" cy="110" r="92" stroke-dasharray="'+RC.toFixed(1)+'" style="stroke-dashoffset:'+(RC*(1-Math.max(.012,pc))).toFixed(1)+'"/></svg>'+
+    '<div class="ringc"><small>'+(tk.w?"Today":"Last reading")+'</small><b id="heroW" data-to="'+rawW().toFixed(1)+'">'+rawW().toFixed(1)+'</b><span>kg · trend '+cw0.toFixed(1)+'</span></div></button>'+
     '<div class="hero-stats"><div><b>'+Math.max(0,P.sw-cw0).toFixed(1)+'</b><span>kg down</span></div><div><b>'+Math.max(0,cw0-P.gw).toFixed(1)+'</b><span>kg to go</span></div><div><b>'+Math.round(pc*100)+'%</b><span>of the way</span></div></div>'+
     '<button class="hero-pace" data-a="nav" data-v="plan">'+(holding()?'Holding at '+P.gw+' kg':'Plan: '+pace()+' kg a week · '+wp.w1+' kg by Sunday · '+P.gw+' kg around '+fmtD(P.e))+'</button></section>';
   out+='<section class="coach"><div class="top">'+face()+'<div><small>Coach</small><h2>'+esc(nu.h)+'</h2><p>'+esc(nu.p)+'</p></div></div>'+
@@ -448,19 +466,18 @@ function vToday(){
     '<p id="pep" style="font-size:14px">'+esc(pep())+'</p><button class="more" data-a="pep">Another word, coach</button></section>';
   out+='<div class="ticks"><button class="tick'+(tk.w?" on":"")+'" data-a="jump" data-v="cardW">'+(tk.w?"✓ ":"")+'Weight</button><button class="tick'+(tk.f?" on":"")+'" data-a="nav" data-v="food">'+(tk.f?"✓ ":"")+'Food</button><button class="tick'+(tk.m?" on":"")+'" data-a="nav" data-v="move">'+(tk.m?"✓ ":"")+'Move</button></div>';
 
-  var cw=getCW(),tw=D.wts.filter(function(x){return x.d===tod()})[0];
-  out+='<section class="card'+(tk.w?" done":"")+'" id="cardW"><div class="ch"><h3>'+chip("scale",tk.w)+'Weight</h3><span>Today\'s target '+planW(tod())+' kg</span></div>';
-  if(tw&&!wEdit){
-    var a=avg7()||tw.w,diff=+(a-planW(tod())).toFixed(1);
-    out+='<div class="row between"><div class="big">'+tw.w.toFixed(1)+' <small>kg</small></div><button class="btn line small" data-a="wedit">Change</button></div>'+
-      '<div class="row"><span class="pill '+(diff<=0||holding()?"good":"bad")+'">'+(holding()?"Holding at goal":diff===0?"On target":diff<0?Math.abs(diff).toFixed(1)+" kg ahead of target":diff.toFixed(1)+" kg above target")+'</span><span class="muted">7-day average '+a+' kg</span></div>';
+  var cw=getCW(),tw=D.wts.filter(function(x){return x.d===tod()})[0],pv=D.wts.filter(function(x){return x.d<tod()}).pop(),tg=planW(tod()),diff=+(cw-tg).toFixed(1);
+  out+='<section class="card'+(tk.w?" done":"")+'" id="cardW"><div class="ch"><h3>'+chip("scale",tk.w)+'Weight</h3><span>Trend '+cw.toFixed(1)+' kg · target '+tg+'</span></div>';
+  if(tw){
+    out+='<div class="row between"><div class="big">'+tw.w.toFixed(1)+' <small>kg today</small></div><button class="btn line small" data-a="wopen">Change</button></div>';
+    if(pv){var dl=+(tw.w-pv.w).toFixed(1),gap=dnum(tod())-dnum(pv.d);
+      out+='<div class="muted"><b style="color:var(--ink)">'+(dl===0?"Same as":dl<0?"Down "+Math.abs(dl).toFixed(1)+" kg since":"Up "+dl.toFixed(1)+" kg since")+' '+(gap===1?"yesterday":fmtD(pv.d))+'.</b> '+
+        (Math.abs(dl)>=.5?'A swing this size is mostly water, food and digestion. Fat loss on your plan is about '+(rateAt(cw)/7).toFixed(2)+' kg a day, so the plan follows your trend.':'The plan follows your trend, which smooths out daily swings.')+'</div>';}
+    out+='<div class="row"><span class="pill '+(diff<=0||holding()?"good":"bad")+'">'+(holding()?"Holding at goal":diff===0?"Trend on target":diff<0?"Trend "+Math.abs(diff).toFixed(1)+" kg ahead of target":"Trend "+diff.toFixed(1)+" kg above target")+'</span></div>';
   }else{
-    out+='<div class="wrow"><button data-a="wstep" data-v="-0.5">−0.5</button><button data-a="wstep" data-v="-0.1">−0.1</button>'+
-      '<input id="wIn" type="number" inputmode="decimal" step="0.1" value="'+(tw?tw.w:cw).toFixed(1)+'" aria-label="Weight in kg">'+
-      '<button data-a="wstep" data-v="0.1">+0.1</button><button data-a="wstep" data-v="0.5">+0.5</button></div>'+
-      '<button class="btn go" data-a="wsave">Save weight</button>';
+    out+='<button class="btn go" data-a="wopen">Log today\'s weight</button><div class="muted">Last reading '+rawW().toFixed(1)+' kg'+(pv?' on '+fmtD(pv.d):'')+'. Same time each morning gives the cleanest trend.</div>';
   }
-  out+='</section>';
+  out+=chart(true)+'</section>';
 
   var c=cals(d),ct=calTarget(),pr=prot(d),bn=burn(d),mg=moveGoal(cw);
   out+='<section class="card"><div class="ch"><h3>'+chip("food",tk.f)+'Eat</h3><span><b class="num">'+n0(c)+'</b> of '+n0(ct)+' kcal</span></div>'+
@@ -540,42 +557,47 @@ function vMove(){
 }
 
 // ── Plan ──
-function chart(){
-  var P=plan(),t0=dnum(P.s),tn=dnum(tod());
-  var nk=P.ck.filter(function(k){return dnum(k)>tn})[0]||P.e;
-  var t1=Math.max(dnum(nk),tn+7,t0+14);
-  var pts=D.wts.filter(function(x){return dnum(x.d)>=t0&&dnum(x.d)<=t1});
-  var ys=[planW(P.s),planW(kOf(t1))].concat(pts.map(function(p){return p.w}));
-  var lo=Math.floor(Math.min.apply(null,ys)-1),hi=Math.ceil(Math.max.apply(null,ys)+1);
-  var W=340,H=200,L=32,R=38,T=12,B=26;
-  function X(t){return L+(t-t0)/(t1-t0)*(W-L-R)}
+var cr=0;
+function chart(compact){
+  var P=plan(),t0=dnum(P.s),tn=dnum(tod()),b=Math.max(tn+2,t0+7),a=cr===-1?t0:Math.max(t0,b-(cr||14));if(b-a<7)b=a+7;
+  var m=trendMap(),pts=D.wts.filter(function(x){return dnum(x.d)>=a&&dnum(x.d)<=b});
+  var ys=[planW(kOf(a)),planW(kOf(b))].concat(pts.map(function(p){return p.w}),pts.map(function(p){return m[p.d]}));
+  var lo=Math.min.apply(null,ys)-.5,hi=Math.max.apply(null,ys)+.6;if(hi-lo<2){var mid=(hi+lo)/2;lo=mid-1;hi=mid+1;}
+  var W=340,H=compact?180:230,L=38,R=16,T=20,B=26,dec=hi-lo<8?1:0;
+  function X(t){return L+(t-a)/(b-a)*(W-L-R)}
   function Y(w){return T+(hi-w)/(hi-lo)*(H-T-B)}
-  var s='<div class="chart"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Weight against target"><defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+C.accent+'" stop-opacity=".28"/><stop offset="1" stop-color="'+C.accent+'" stop-opacity="0"/></linearGradient></defs>';
-  for(var i=0;i<=3;i++){var gv=lo+(hi-lo)*i/3,gy=Y(gv);s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+gy.toFixed(1)+'" y2="'+gy.toFixed(1)+'" stroke="rgba(13,27,42,.10)"/><text x="'+(L-6)+'" y="'+(gy+4).toFixed(1)+'" text-anchor="end">'+gv.toFixed(0)+'</text>';}
-  s+='<line x1="'+X(t0)+'" y1="'+Y(planW(P.s)).toFixed(1)+'" x2="'+X(t1).toFixed(1)+'" y2="'+Y(planW(kOf(t1))).toFixed(1)+'" stroke="'+C.muted+'" stroke-width="1.5" stroke-dasharray="5 4"/>';
-  s+='<text x="'+(W-R+5)+'" y="'+(Y(planW(kOf(t1)))+4).toFixed(1)+'">'+planW(kOf(t1))+'</text>';
-  if(tn>t0&&tn<t1)s+='<line x1="'+X(tn).toFixed(1)+'" x2="'+X(tn).toFixed(1)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="rgba(13,27,42,.10)" stroke-dasharray="2 3"/>';
-  if(pts.length){
-    var pp=pts.map(function(p){return X(dnum(p.d)).toFixed(1)+","+Y(avg7(p.d)||p.w).toFixed(1)}).join(" ");
-    if(pts.length>1)s+='<polygon fill="url(#ag)" points="'+X(dnum(pts[0].d)).toFixed(1)+','+(H-B)+' '+pp+' '+X(dnum(pts[pts.length-1].d)).toFixed(1)+','+(H-B)+'"/><polyline points="'+pp+'" fill="none" stroke="'+C.accent+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
-    pts.forEach(function(p){s+='<circle cx="'+X(dnum(p.d)).toFixed(1)+'" cy="'+Y(p.w).toFixed(1)+'" r="2.2" fill="'+C.accent+'" opacity=".45"/>';});
-    var lp=pts[pts.length-1],lx=X(dnum(lp.d)),ly=Y(avg7(lp.d)||lp.w);
-    s+='<circle cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="5" fill="'+C.accent+'" stroke="#fff" stroke-width="2"/>';
-    s+='<text x="'+Math.max(L+14,lx).toFixed(1)+'" y="'+Math.max(T+10,ly-10).toFixed(1)+'" text-anchor="middle" style="font-weight:700;fill:'+C.ink+';font-size:12px">'+(avg7(lp.d)||lp.w)+'</text>';
+  var s='<div class="chart"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Scale readings, trend and target">';
+  for(var i=0;i<=3;i++){var gv=lo+(hi-lo)*i/3,gy=Y(gv);s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+gy.toFixed(1)+'" y2="'+gy.toFixed(1)+'" stroke="rgba(13,27,42,.10)"/><text x="'+(L-6)+'" y="'+(gy+4).toFixed(1)+'" text-anchor="end">'+gv.toFixed(dec)+'</text>';}
+  var tl="";for(var t=a;t<=b;t+=Math.max(1,Math.round((b-a)/30)))tl+=X(t).toFixed(1)+","+Y(planW(kOf(t))).toFixed(1)+" ";tl+=X(b).toFixed(1)+","+Y(planW(kOf(b))).toFixed(1);
+  s+='<polyline points="'+tl+'" fill="none" stroke="'+C.muted+'" stroke-width="1.5" stroke-dasharray="5 4"/>';
+  if(tn>=a&&tn<=b)s+='<line x1="'+X(tn).toFixed(1)+'" x2="'+X(tn).toFixed(1)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="rgba(13,27,42,.12)" stroke-dasharray="2 3"/>';
+  if(!pts.length)s+='<text x="'+(W/2)+'" y="'+(H/2)+'" text-anchor="middle">Your weigh-ins will appear here</text>';
+  if(pts.length>1){
+    s+='<polyline points="'+pts.map(function(p){return X(dnum(p.d)).toFixed(1)+","+Y(p.w).toFixed(1)}).join(" ")+'" fill="none" stroke="'+C.accent+'" stroke-width="1.5" opacity=".4"/>';
+    s+='<polyline points="'+pts.map(function(p){return X(dnum(p.d)).toFixed(1)+","+Y(m[p.d]).toFixed(1)}).join(" ")+'" fill="none" stroke="'+C.ink+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
   }
-  return s+'<text x="'+L+'" y="'+(H-6)+'">'+fmtD(P.s)+'</text><text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end">'+fmtD(kOf(t1))+'</text></svg></div>';
+  var lab=pts.length<=5;
+  pts.forEach(function(p,i){var x=X(dnum(p.d)),y=Y(p.w),up=!(i%2)||pts.length<3;
+    s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(lab?5:3.2)+'" fill="'+C.accent+'" stroke="#fff" stroke-width="2"/>';
+    if(lab||i===pts.length-1)s+='<text x="'+Math.min(W-R-12,Math.max(L+14,x)).toFixed(1)+'" y="'+(up?Math.max(12,y-10):Math.min(H-B-4,y+18)).toFixed(1)+'" text-anchor="middle" style="font-weight:700;fill:'+C.ink+';font-size:12px">'+p.w.toFixed(1)+'</text>';});
+  s+='<text x="'+L+'" y="'+(H-6)+'">'+fmtD(kOf(a))+'</text><text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end">'+fmtD(kOf(b))+'</text>';
+  if(tn>=a&&tn<=b&&X(tn)-L>60&&W-R-X(tn)>74)s+='<text x="'+X(tn).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" style="font-weight:700;fill:'+C.ink+'">today</text>';
+  s+='</svg></div><div class="legend"><span><i class="d"></i>Scale reading</span><span><i class="t"></i>Trend</span><span><i class="p"></i>Target</span></div>';
+  if(!compact)s+='<div class="grid4">'+[[0,"2 wk"],[30,"1 mo"],[90,"3 mo"],[-1,"All"]].map(function(r){return '<button class="btn small '+(cr===r[0]?"on":"line")+'" data-a="crange" data-v="'+r[0]+'">'+r[1]+'</button>'}).join("")+'</div>';
+  return s;
 }
 function forecast(){
-  var cw=getCW(),r=D.wts.slice(-14),rate=0;
-  if(r.length>=2){var dd=(dnum(r[r.length-1].d)-dnum(r[0].d))||1;rate=(r[0].w-r[r.length-1].w)/dd;}
-  return ms().map(function(m){var need=cw-m.kg,txt=need<=0?"Reached":r.length<3?"Log 3 days to predict":rate<=0?"Stalled at this pace":"Around "+fmtD(kOf(dnum(tod())+Math.ceil(need/rate)));return{m:m,txt:txt,need:need,rate:rate*7};});
+  // Pace is read off the trend, and only once there is a week of weigh-ins to read it from.
+  var cw=getCW(),w=D.wts,m=trendMap(),rate=0,ok=false;
+  if(w.length>=5){var last=w[w.length-1],first=w.filter(function(x){return dnum(x.d)>=dnum(last.d)-21})[0],span=dnum(last.d)-dnum(first.d);if(span>=7){rate=(m[first.d]-m[last.d])/span;ok=true;}}
+  return ms().map(function(x){var need=cw-x.kg,txt=need<=0?"Reached":!ok?"Needs a week of weigh-ins":rate<=0?"Trend is flat right now":"Around "+fmtD(kOf(dnum(tod())+Math.ceil(need/rate)));return{m:x,txt:txt,need:need,rate:rate*7,ok:ok};});
 }
 function weekReview(){
   var tn=dnum(tod()),ses=0,wi=0,kc=0,kd=0,bk=0,hb=0;
   for(var i=0;i<7;i++){var k=kOf(tn-i),d=D.days[k]||{};ses+=acts(d,"str").length?1:0;wi+=D.wts.some(function(x){return x.d===k})?1:0;if(cals(d)){kc+=cals(d);kd++;}bk+=burn(d);hb+=Object.keys(d.h||{}).filter(function(x){return d.h[x]}).length;}
   var a=avg7(),b=avg7(kOf(tn-7)),chg=a!=null&&b!=null?+(a-b).toFixed(1):null;
   var L=["Weighed in "+wi+" of 7 days.","Trained strength "+ses+(ses===1?" time.":" times."),kd?"Averaged "+n0(kc/kd)+" kcal on the "+kd+(kd===1?" day":" days")+" you logged food. The plan says "+n0(calTarget())+".":"Food went unlogged this week.","Burnt "+n0(bk/7)+" kcal a day by moving. The plan says "+n0(moveGoal(getCW()))+".","Habits ticked "+hb+" of "+(7*HAB.length)+"."];
-  if(chg!=null)L.push("7-day average moved "+(chg<=0?"down ":"up ")+Math.abs(chg).toFixed(1)+" kg. The plan is "+pace()+" a week.");
+  if(chg!=null)L.push("Trend moved "+(chg<=0?"down ":"up ")+Math.abs(chg).toFixed(1)+" kg. The plan is "+pace()+" a week.");
   L.push(wi>=5&&ses>=3?"That is a strong week. Repeat it.":wi<5?"Fix the weigh-ins first. Everything else in the plan reads off that number.":"Add one more strength session next week.");
   return L;
 }
@@ -588,24 +610,28 @@ function vPlan(){
     '<div class="stats" style="grid-template-columns:repeat(2,1fr)"><div><b>'+n0(calTarget())+'</b><span>kcal to eat a day</span></div><div><b>'+n0(moveGoal(cw))+'</b><span>kcal to burn by moving</span></div><div><b>'+P.prot+' g</b><span>protein a day</span></div><div><b>'+rateAt(a).toFixed(2)+' kg</b><span>expected loss a week now</span></div></div>'+
     '<div class="ms"><div><b>Training each week</b><br><span>5 strength sessions, 3 sport or cardio, 10,000 steps a day</span></div></div>'+
     '<div class="ms"><div><b>'+P.gw+' kg on this plan</b><br><span>'+wk+' weeks from today</span></div><span>'+(holding()?"Reached":"Around "+fmtD(P.e))+'</span></div>'+
-    '<div class="ms"><div><b>At the pace you have logged</b><br><span>'+(fg&&fg.rate>0?fg.rate.toFixed(2)+' kg a week over your last 14 weigh-ins':'From your last 14 weigh-ins')+'</span></div><span>'+(fg?fg.txt:"")+'</span></div>'+
+    '<div class="ms"><div><b>At the pace you have logged</b><br><span>'+(fg&&fg.ok&&fg.rate>0?fg.rate.toFixed(2)+' kg a week on your trend':'Read off your trend, never one day')+'</span></div><span>'+(fg?fg.txt:"")+'</span></div>'+
     '<div class="muted">A slower pace means more food and a later date. The calories never go below 1,600.</div></section>';
   // this week
   var done=+(wp.w0-a).toFixed(1),need=+(wp.w0-wp.w1).toFixed(1);
   out+='<section class="card"><div class="ch"><h3>'+chip("chart")+'This week</h3><span>'+fmtD(wp.from)+' to '+fmtD(wp.to)+'</span></div>'+
-    '<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>'+wp.w0+'</b><span>start target</span></div><div><b>'+wp.w1+'</b><span>by Sunday</span></div><div><b>'+a+'</b><span>your average</span></div></div>'+
+    '<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>'+wp.w0+'</b><span>start target</span></div><div><b>'+wp.w1+'</b><span>by Sunday</span></div><div><b>'+a+'</b><span>your trend</span></div></div>'+
     '<div class="bar"><i style="width:'+Math.max(0,Math.min(100,done/Math.max(.05,need)*100)).toFixed(0)+'%"></i></div>'+
     '<div class="muted">'+(a<=wp.w1?"Already at this week's target. Hold the routine.":(a-wp.w1).toFixed(1)+" kg to lose to be on target by Sunday.")+'</div></section>';
   // milestones
   out+='<section class="card"><div class="ch"><h3>'+chip("cal")+'Milestones</h3><span>On this plan</span></div><div>'+
     phases().map(function(p){var ok=cw<=p.kg;return '<div class="ms"><div><b>'+(ok?"✓ ":"")+p.kg+' kg</b><br><span>eating '+n0(p.kcal)+' kcal a day</span></div><span>'+(ok?"Reached":fmtD(p.d))+'</span></div>'}).join("")+'</div></section>';
-  out+='<section class="card"><div class="stats"><div><b>'+P.sw+'</b><span>Start</span></div><div><b>'+cw.toFixed(1)+'</b><span>Now</span></div><div><b>'+Math.max(0,P.sw-cw).toFixed(1)+'</b><span>Lost</span></div><div><b>'+Math.max(0,cw-P.gw).toFixed(1)+'</b><span>To go</span></div></div>'+
-    chart()+'<div class="legend"><span><i></i>Your 7-day average</span><span><i class="p"></i>Target</span></div></section>';
+  out+='<section class="card"><div class="stats"><div><b>'+P.sw+'</b><span>Start</span></div><div><b>'+cw.toFixed(1)+'</b><span>Trend now</span></div><div><b>'+Math.max(0,P.sw-cw).toFixed(1)+'</b><span>Lost</span></div><div><b>'+Math.max(0,cw-P.gw).toFixed(1)+'</b><span>To go</span></div></div>'+
+    chart()+'</section>';
+  out+='<section class="card"><div class="ch"><h3>'+chip("scale")+'Weigh-ins</h3><span>Tap one to correct it</span></div><div>'+
+    D.wts.slice(-14).reverse().map(function(x){var i=D.wts.indexOf(x),pv=D.wts[i-1],dl=pv?+(x.w-pv.w).toFixed(1):null;
+      return '<div class="ms"><button class="hrow" data-a="wopen" data-v="'+x.d+'"><b>'+x.w.toFixed(1)+' kg</b><br><span>'+fmtD(x.d)+(i===0?' · start':'')+(dl==null?'':' · '+(dl>0?'+':'')+dl.toFixed(1))+' · trend '+trendMap()[x.d].toFixed(1)+'</span></button><button class="xb" data-a="wdel" data-v="'+x.d+'" aria-label="Delete">×</button></div>'}).join("")+
+    '</div><button class="btn line small" data-a="wopen" data-v="pick">Add a weigh-in for another day</button></section>';
   out+='<section class="coach"><div class="top">'+face()+'<div><small>Coach · last 7 days</small><h2>Week in review</h2></div></div><ul>'+weekReview().map(function(l){return '<li>'+esc(l)+'</li>'}).join("")+'</ul></section>';
   out+='<section class="card"><div class="ch"><h3>'+chip("check")+'After '+P.gw+' kg: holding it</h3><span>'+n0(mk)+' kcal</span></div><ol class="exl">'+
     '<li>Eat about '+n0(mk)+' kcal a day. Step up by 200 a week until you are there.</li>'+
     '<li>Keep protein at 130 g or more and strength training at 3 sessions a week.</li>'+
-    '<li>Weigh in every morning. Keep the 7-day average between '+(P.gw-1)+' and '+(P.gw+1.5)+' kg.</li>'+
+    '<li>Weigh in every morning. Keep the trend between '+(P.gw-1)+' and '+(P.gw+1.5)+' kg.</li>'+
     '<li>If it sits above '+(P.gw+1.5)+' kg for a week, go back to the cutting calories until it returns.</li></ol>'+
     '<div class="muted">The app switches to these numbers by itself once your average reaches '+P.gw+' kg.</div></section>';
   out+='<section class="card"><div class="ch"><h3>'+chip("cal")+'Last 14 days</h3><span>Weight · Food · Move</span></div><div class="days">';
@@ -641,7 +667,7 @@ function vSetup(){
   function fld(id,l,v,type){return '<label class="field"><span class="lbl">'+l+'</span><input id="'+id+'" type="'+(type||"number")+'"'+(type?'':' inputmode="decimal" step="0.1"')+' value="'+esc(v==null?"":v)+'"></label>'}
   return '<section class="coach"><div class="top">'+face()+'<div><small>Coach</small><h2>'+(D.pf?"Your details":"Fresh start. A few numbers and you get a plan.")+'</h2><p>From these I set your daily calories, how much to move, the weekly targets and the finish date.</p></div></div></section>'+
     '<section class="card">'+fld("sxN","Your first name",f.n||"Keyur","text")+
-    '<div class="grid2">'+fld("sxW","Weight today (kg)",cw)+fld("sxG","Goal (kg)",f.gw||85)+'</div>'+
+    (D.pf?fld("sxG","Goal (kg)",f.gw||85):'<div class="grid2">'+fld("sxW","Weight this morning (kg)","")+fld("sxG","Goal (kg)",85)+'</div>')+
     '<div class="grid2">'+fld("sxH","Height (cm)",f.h||183)+fld("sxA","Age",ageNow())+'</div>'+
     '<div class="lbl">Pace: kg to lose each week</div><div class="grid4">'+[.5,.75,.9,1].map(function(p){return '<button class="btn small '+(pc===p?"on":"line")+'" data-a="space" data-v="'+p+'">'+p+'</button>'}).join("")+'</div>'+
     '<div class="err" id="sxErr"></div><button class="btn go" data-a="savesetup">'+(D.pf?"Save":"Build my plan")+'</button>'+
@@ -651,17 +677,16 @@ var setupPace=.9;
 function saveSetup(){
   function v(id){return $(id).value.trim()}
   function err(m){$("sxErr").textContent=m}
-  var n=v("sxN"),w=parseFloat(v("sxW")),g=parseFloat(v("sxG")),h=parseFloat(v("sxH")),ag=Math.round(parseFloat(v("sxA")));
+  var first=!D.pf,n=v("sxN"),w=first?parseFloat(v("sxW")):D.pf.sw,g=parseFloat(v("sxG")),h=parseFloat(v("sxH")),ag=Math.round(parseFloat(v("sxA")));
   if(!n)return err("Enter your name.");
   if(!(w>=35&&w<=250))return err("Enter your weight today.");
   if(!(g>=35&&g<=250))return err("Enter your goal weight.");
   if(!(h>=120&&h<=230))return err("Enter your height in cm.");
   if(!(ag>=15&&ag<=90))return err("Enter your age.");
-  var first=!D.pf;
   if(first&&g>=w)return err("The goal should be below today's weight.");
   D.pf={n:n,sw:first?w:D.pf.sw,gw:g,sd:first?tod():D.pf.sd,h:h,age:ag,pace:first?setupPace:(D.pf.pace||.9)};CV=null;
   if(first){D.ms=ladder(w,g);D.un=[];D.cl={};}
-  D.wts=D.wts.filter(function(x){return x.d!==tod()});D.wts.push({d:tod(),w:w});D.wts.sort(function(a,b){return a.d<b.d?-1:1});
+  if(first)setWeight(tod(),w);
   save();view=first?"plan":"today";render(true);toast(first?"Plan built. Day one.":"Saved");if(first)say("Welcome "+n+". Here is your plan.");
 }
 
@@ -671,6 +696,12 @@ function vSheet(){
   var head=function(t){return '<div class="scrim" data-a="closesheet"><div class="sheet" data-a="noop"><div class="row between"><h3>'+t+'</h3><button class="btn line small" data-a="closesheet">Close</button></div>'};
   if(sheet.t==="rewards"){var cur=ms(),rows="";for(var i=0;i<Math.min(12,cur.length+2);i++){var m=cur[i]||{};rows+='<div class="row"><input class="inp" id="rwN'+i+'" type="text" placeholder="Reward" value="'+esc(m.r||"")+'" style="flex:2" aria-label="Reward '+(i+1)+'"><input class="inp" id="rwK'+i+'" type="number" inputmode="decimal" placeholder="kg" value="'+(m.kg||"")+'" style="flex:1" aria-label="Weight for reward '+(i+1)+'"></div>';}
     return head("My rewards")+'<p class="muted">What you earn, and the weight that earns it. Leave a row empty to drop it.</p>'+rows+'<button class="btn go" data-a="saverewards">Save rewards</button></div></div>';}
+  if(sheet.t==="w"){var ex=D.wts.filter(function(x){return x.d===sheet.d})[0],ph=(ex?ex.w:rawW()).toFixed(1);
+    return head(sheet.d===tod()?"Today's weight":"Weight on "+fmtD(sheet.d))+
+      (sheet.pick?'<label class="field"><span class="lbl">Day</span><input id="wD" type="date" value="'+sheet.d+'" max="'+tod()+'"></label>':'')+
+      '<div class="kpd'+(sheet.v?'':' ph')+'" id="kpd" data-ph="'+ph+'">'+(sheet.v||ph)+'<small> kg</small></div>'+
+      '<div class="kp">'+["1","2","3","4","5","6","7","8","9",".","0","<"].map(function(k){return '<button data-a="wk" data-v="'+k+'"'+(k==="<"?' aria-label="Delete"':'')+'>'+(k==="<"?"⌫":k)+'</button>'}).join("")+'</div>'+
+      '<button class="btn go" data-a="wkeep">Save</button>'+(ex&&sheet.d===tod()?'':'<div class="muted" style="text-align:center">'+(ex?'Recorded: '+ex.w.toFixed(1)+' kg':'Last reading: '+ph+' kg')+'</div>')+'</div></div>';}
   if(sheet.t==="restore")return head("Restore backup")+'<div class="field"><span class="lbl">Paste the backup text</span><textarea id="impT"></textarea></div><button class="btn go" data-a="dorestore">Restore</button></div></div>';
   if(sheet.t==="act"){
     var A0=sheet.a==null?null:ACTS[sheet.a],out=head("Log an activity");
@@ -853,19 +884,16 @@ function renderSheet(){var h=$("sheetHost"),y=h.firstChild&&h.querySelector(".sh
 var sheetKeep=false;
 function reSheet(){sheetKeep=true;renderSheet();}
 var A={
-  nav:function(v){view=v;wEdit=false;resetArm=false;if(v!=="move")pick=null;sheet=null;render(true);window.scrollTo(0,0);},
+  nav:function(v){view=v;resetArm=false;if(v!=="move")pick=null;sheet=null;render(true);window.scrollTo(0,0);},
   noop:function(){},
   jump:function(v){var c=$(v);if(c)c.scrollIntoView({behavior:"smooth",block:"start"});},
   pep:function(){D.ci=(D.ci||0)+1;save();var t=pep();$("pep").textContent=t;say(t);},
-  focusw:function(){var c=$("cardW");if(c)c.scrollIntoView({behavior:"smooth",block:"center"});var i=$("wIn");if(i)i.focus();},
-  wstep:function(v){var i=$("wIn");i.value=(Math.round(((parseFloat(i.value)||getCW()||80)+parseFloat(v))*10)/10).toFixed(1);},
-  wedit:function(){wEdit=true;render();},
-  wsave:function(){
-    var w=Math.round(parseFloat($("wIn").value)*10)/10;
-    if(!(w>=30&&w<=250)){toast("Enter a weight between 30 and 250 kg");return;}
-    var k=tod();D.wts=D.wts.filter(function(x){return x.d!==k});D.wts.push({d:k,w:w});D.wts.sort(function(a,b){return a.d<b.d?-1:1});
-    wEdit=false;save();render();toast("Weight saved · "+w.toFixed(1)+" kg");celebrate();
-  },
+  wopen:function(v){var pk=v==="pick";sheet={t:"w",d:pk||!v?tod():v,v:"",pick:pk};renderSheet();},
+  wk:function(v){var s=sheet.v;if(v==="<")s=s.slice(0,-1);else{var n=s+v;if(/^\d{1,3}(\.\d?)?$/.test(n))s=n;}sheet.v=s;var e=$("kpd");e.className="kpd"+(s?"":" ph");e.firstChild.nodeValue=s||e.dataset.ph||"0.0";},
+  wkeep:function(){var w=Math.round(parseFloat(sheet.v)*10)/10,k=sheet.d;if(!(w>=30&&w<=250)){toast("Type your weight, for example 120.9");return;}
+    setWeight(k,w);save();sheet=null;render();toast((k===tod()?"Saved · ":fmtD(k)+" · ")+w.toFixed(1)+" kg · trend "+getCW().toFixed(1));celebrate();},
+  wdel:function(v){if(D.wts.length<2){toast("Keep one weigh-in. Tap it to correct the number.");return;}setWeight(v,null);save();render();toast("Weigh-in removed");},
+  crange:function(v){cr=+v;render();},
   closesheet:function(){sheet=null;renderSheet();},
   // food
   food:function(v){sheet={t:"food",slot:v,q:"",cat:"",pick:"",qty:1};renderSheet();},
@@ -905,14 +933,14 @@ var A={
   voice:function(v,b){D.voice=!D.voice;save();if(!D.voice){try{speechSynthesis.cancel();}catch(e){}}if(S||B){b.textContent=D.voice?"Voice on":"Voice off";}else render();},
   // plan
   pace:function(v){D.pf.pace=+v;CV=null;save();render();toast("Pace set to "+v+" kg a week");},
-  space:function(v){setupPace=+v;if(D.pf)D.pf.pace=+v;var keep={};["sxN","sxW","sxG","sxH","sxA"].forEach(function(i){keep[i]=$(i).value});render();Object.keys(keep).forEach(function(i){$(i).value=keep[i]});},
+  space:function(v){setupPace=+v;if(D.pf)D.pf.pace=+v;var keep={};["sxN","sxW","sxG","sxH","sxA"].forEach(function(i){if($(i))keep[i]=$(i).value});render();Object.keys(keep).forEach(function(i){$(i).value=keep[i]});},
   por:function(v,b){D.por[b.dataset.s]=v;save();render();},
   ltr:function(){D.ltr=$("ltr").value;save();toast("Letter saved");},
   setup:function(){view="setup";render(true);window.scrollTo(0,0);},
   savesetup:saveSetup,
   claim:function(v){D.cl=D.cl||{};D.cl[v]=tod();save();render();confetti();toast("Claimed. You earned it.");},
   rewards:function(){sheet={t:"rewards"};renderSheet();},
-  saverewards:function(){var a=[];for(var i=0;i<12&&$("rwN"+i);i++){var n=$("rwN"+i).value.trim(),k=parseFloat($("rwK"+i).value);if(n&&k>=35&&k<=250)a.push({r:n,kg:k});}if(!a.length){toast("Add one reward with its weight");return;}D.ms=a;sheet=null;save();render();toast("Rewards saved");},
+  saverewards:function(){var a=[];for(var i=0;i<12&&$("rwN"+i);i++){var n=$("rwN"+i).value.trim(),k=parseFloat($("rwK"+i).value);if(n&&k>=35&&k<=250)a.push({r:n,kg:k});}if(!a.length){toast("Add one reward with its weight");return;}D.ms=a;D.msc=true;sheet=null;save();render();toast("Rewards saved");},
   skin:function(v){D.skin=v;save();applySkin();render();},
   export:function(){var txt=JSON.stringify(D);try{navigator.clipboard.writeText(txt).then(function(){toast("Backup copied. Paste it into Notes.")},function(){toast("Copy is blocked here")});}catch(e){toast("Copy is blocked here");}},
   import:function(){sheet={t:"restore"};renderSheet();},
@@ -927,6 +955,8 @@ document.addEventListener("input",function(e){
   var hasFav=Object.keys(D.fav||{}).length>0;
   $("fres").innerHTML=foodRows(foodSearch(sheet.q,sheet.cat||(hasFav?"usual":MEALS[sheet.slot]?"plan":"roti"),sheet.slot));
 });
+document.addEventListener("change",function(e){if(e.target.id==="wD"&&sheet&&sheet.t==="w"&&e.target.value&&e.target.value<=tod()){sheet.d=e.target.value;reSheet();}});
+document.addEventListener("keydown",function(e){if(!sheet||sheet.t!=="w"||e.target.id==="wD")return;if(/^[0-9.]$/.test(e.key))A.wk(e.key);else if(e.key==="Backspace")A.wk("<");else if(e.key==="Enter")A.wkeep();});
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&!sheet&&!S&&!B&&view==="today"&&document.activeElement.tagName!=="INPUT")render();});
 
 // offline support: the app opens without signal; with signal it always loads the newest version
