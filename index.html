@@ -434,7 +434,7 @@ function nextUp(){
   for(var i=0;i<SLOTS.length;i++){var s=SLOTS[i];if(h>=s.h&&!slotItems(d,s.id).length)return{h:"What was "+s.n.toLowerCase()+"?",p:"Search the food library or pick from your usuals.",b:"Log "+s.n.toLowerCase(),a:'data-a="food" data-v="'+s.id+'"'};}
   if(!tk.m)return{h:sn+" day is still open",p:"Train with me now, or log what you did on the Move tab.",b:"Start "+sn+" with coach",a:'data-a="pstart" data-v="'+sn+'"'};
   var left=moveGoal(getCW())-burn(d);
-  if(left>100)return{h:n0(left)+" kcal of movement to go",p:"A "+Math.round(left/(getCW()*.00045*110))+"-minute brisk walk closes today's movement target.",b:"Log activity",a:'data-a="actsheet"'};
+  if(left>100)return{h:n0(left)+" kcal of movement to go",p:"A "+Math.round(left/(getCW()*.00045*110))+"-minute brisk walk closes today's movement goal.",b:"Log activity",a:'data-a="actsheet"'};
   if(!(d.br||[]).length)return{h:"Three minutes of breathing",p:"Body is done for today. Give the head its turn.",b:"Breathe with coach",a:'data-a="bstart" data-v="0"'};
   return{h:"Today is done",p:"Weight, food and movement are all in. See you tomorrow.",b:"",a:""};
 }
@@ -443,8 +443,8 @@ function pep(){
   if(holding())L.push("You are at "+P.gw+" kg. The job now is holding it: about "+n0(maintain())+" kcal a day, three strength sessions a week, and the scale every morning.");
   L.push("The plan is "+pace()+" kg a week: eat "+n0(calTarget())+" kcal, burn "+n0(moveGoal(cw))+" by moving. Hit both and "+P.gw+" kg arrives around "+fmtD(P.e)+".");
   if(st>=2)L.push(st+" days in a row. The streak is doing the work now, keep feeding it.");
-  if(diff>1)L.push("You are "+diff.toFixed(1)+" kg above today's target. Hit protein and close the kitchen after dinner, and you are back on it.");
-  if(diff<=0&&D.wts.length>2)L.push("You are "+Math.abs(diff).toFixed(1)+" kg ahead of today's target. Same again today.");
+  if(diff>1)L.push("You are "+diff.toFixed(1)+" kg behind your plan. Hit protein and close the kitchen after dinner, and you are back on it.");
+  if(diff<=0&&D.wts.length>2)L.push("You are "+Math.abs(diff).toFixed(1)+" kg ahead of your plan. Same again today.");
   if(lost>0)L.push(lost.toFixed(1)+" kg gone since "+fmtD(P.s)+". "+Math.max(0,cw-P.gw).toFixed(1)+" to go.");
   L.push("Strength "+ws.str+" of 5 this week, sport "+ws.sport+" of 3, "+n0(ws.kcal)+" kcal burnt. "+(ws.str<5?"The next session is the one that counts.":"Full week. Well trained."));
   L.push("Protein first at every meal. It holds the muscle while the weight comes off.");
@@ -469,13 +469,13 @@ function vToday(){
   out+='<div class="ticks"><button class="tick'+(tk.w?" on":"")+'" data-a="jump" data-v="cardW">'+(tk.w?"✓ ":"")+'Weight</button><button class="tick'+(tk.f?" on":"")+'" data-a="nav" data-v="food">'+(tk.f?"✓ ":"")+'Food</button><button class="tick'+(tk.m?" on":"")+'" data-a="nav" data-v="move">'+(tk.m?"✓ ":"")+'Move</button></div>';
 
   var cw=getCW(),tw=D.wts.filter(function(x){return x.d===tod()})[0],pv=D.wts.filter(function(x){return x.d<tod()}).pop(),tg=planW(tod()),diff=+(cw-tg).toFixed(1);
-  out+='<section class="card'+(tk.w?" done":"")+'" id="cardW"><div class="ch"><h3>'+chip("scale",tk.w)+'Weight</h3><span>Trend '+cw.toFixed(1)+' kg · target '+tg+'</span></div>';
+  out+='<section class="card'+(tk.w?" done":"")+'" id="cardW"><div class="ch"><h3>'+chip("scale",tk.w)+'Weight</h3><span>Goal '+P.gw+' kg</span></div>';
   if(tw){
     out+='<div class="row between"><div class="big">'+tw.w.toFixed(1)+' <small>kg today</small></div><button class="btn line small" data-a="wopen">Change</button></div>';
     if(pv){var dl=+(tw.w-pv.w).toFixed(1),gap=dnum(tod())-dnum(pv.d);
       out+='<div class="muted"><b style="color:var(--ink)">'+(dl===0?"Same as":dl<0?"Down "+Math.abs(dl).toFixed(1)+" kg since":"Up "+dl.toFixed(1)+" kg since")+' '+(gap===1?"yesterday":fmtD(pv.d))+'.</b> '+
         (Math.abs(dl)>=.5?'A swing this size is mostly water, food and digestion. Fat loss on your plan is about '+(rateAt(cw)/7).toFixed(2)+' kg a day, so the plan follows your trend.':'The plan follows your trend, which smooths out daily swings.')+'</div>';}
-    out+='<div class="row"><span class="pill '+(diff<=0||holding()?"good":"bad")+'">'+(holding()?"Holding at goal":diff===0?"Trend on target":diff<0?"Trend "+Math.abs(diff).toFixed(1)+" kg ahead of target":"Trend "+diff.toFixed(1)+" kg above target")+'</span></div>';
+    out+='<div class="row"><span class="pill '+(diff<=0||holding()?"good":"bad")+'">'+(holding()?"Holding at goal":diff===0?"On plan":diff<0?Math.abs(diff).toFixed(1)+" kg ahead of plan":diff.toFixed(1)+" kg behind plan")+'</span><span class="muted">Trend '+cw.toFixed(1)+' kg · plan for today '+tg+' kg</span></div>';
   }else{
     out+='<button class="btn go" data-a="wopen">Log today\'s weight</button><div class="muted">Last reading '+rawW().toFixed(1)+' kg'+(pv?' on '+fmtD(pv.d):'')+'. Same time each morning gives the cleanest trend.</div>';
   }
@@ -488,7 +488,7 @@ function vToday(){
     '<button class="btn go" data-a="nav" data-v="food">Log food</button></section>';
   out+='<section class="card"><div class="ch"><h3>'+chip("move",tk.m)+'Move</h3><span><b class="num">'+n0(bn)+'</b> of '+n0(mg)+' kcal burnt</span></div>'+
     '<div class="bar"><i style="width:'+Math.min(100,bn/mg*100).toFixed(0)+'%"></i></div>'+
-    '<div class="row between muted"><span>'+activeMin(d)+' active min · '+n0(d.steps||0)+' steps</span><span>'+(bn>=mg?'Target met':n0(mg-bn)+' kcal to go')+'</span></div>'+
+    '<div class="row between muted"><span>'+activeMin(d)+' active min · '+n0(d.steps||0)+' steps</span><span>'+(bn>=mg?'Daily goal met':n0(mg-bn)+' kcal to go')+'</span></div>'+
     '<div class="grid2"><button class="btn go small" data-a="pstart" data-v="'+todayStr()+'">'+todayStr()+' with coach</button><button class="btn line small" data-a="actsheet">Log activity</button></div></section>';
 
   var wtr=d.water||0,drops="";for(var i=1;i<=10;i++)drops+='<button class="dropb'+(i<=wtr?" on":"")+'" data-a="water" data-v="'+i+'" aria-label="'+i+' glasses">'+ico("drop")+'</button>';
@@ -507,7 +507,7 @@ function vToday(){
 function vFood(){
   var d=day(),c=cals(d),ct=calTarget(),pr=prot(d),P=plan();
   var out='<header class="head"><div><h1>Food</h1><p>'+(c>ct?n0(c-ct)+' kcal over today':n0(ct-c)+' kcal left today')+'</p></div></header>';
-  out+='<section class="card"><div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>'+n0(c)+'</b><span>kcal eaten</span></div><div><b>'+n0(ct)+'</b><span>target</span></div><div><b>'+pr+' g</b><span>protein of '+P.prot+'</span></div></div>'+
+  out+='<section class="card"><div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>'+n0(c)+'</b><span>kcal eaten</span></div><div><b>'+n0(ct)+'</b><span>daily budget</span></div><div><b>'+pr+' g</b><span>protein of '+P.prot+'</span></div></div>'+
     '<div class="bar"><i class="'+(c>ct?"over":"")+'" style="width:'+Math.min(100,c/ct*100).toFixed(0)+'%"></i></div>'+
     '<div class="bar" style="height:8px"><i style="width:'+Math.min(100,pr/P.prot*100).toFixed(0)+'%;background:var(--ok)"></i></div></section>';
   SLOTS.concat([{id:"x",n:"Extras and drinks"}]).forEach(function(s){
@@ -529,12 +529,12 @@ function weekBars(){
     s+='<rect x="'+x.toFixed(1)+'" y="'+(H-B-h).toFixed(1)+'" width="'+(bw*.64).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="6" fill="'+(v>=mg?C.ok:C.accent)+'" opacity="'+(isT?1:.55)+'"/>';
     if(v)s+='<text x="'+(x+bw*.32).toFixed(1)+'" y="'+(H-B-h-4).toFixed(1)+'" text-anchor="middle" style="font-weight:700;fill:'+C.ink+'">'+v+'</text>';
     s+='<text x="'+(x+bw*.32).toFixed(1)+'" y="'+(H-7)+'" text-anchor="middle" style="'+(isT?"font-weight:700;fill:"+C.ink:"")+'">'+"MTWTFSS"[i]+'</text>';});
-  s+='<line x1="'+L+'" x2="'+(W-L)+'" y1="'+gy.toFixed(1)+'" y2="'+gy.toFixed(1)+'" stroke="'+C.muted+'" stroke-dasharray="4 4"/><text x="'+(W-L)+'" y="'+(gy-4).toFixed(1)+'" text-anchor="end">target '+mg+'</text>';
+  s+='<line x1="'+L+'" x2="'+(W-L)+'" y1="'+gy.toFixed(1)+'" y2="'+gy.toFixed(1)+'" stroke="'+C.muted+'" stroke-dasharray="4 4"/><text x="'+(W-L)+'" y="'+(gy-4).toFixed(1)+'" text-anchor="end">daily goal '+mg+'</text>';
   return s+'</svg></div>';
 }
 function vMove(){
   var d=day(),sn=pick||todayStr(),ws=weekStats(),cw=getCW(),bn=burn(d),mg=moveGoal(cw),st=d.steps||0,al=acts(d);
-  var out='<header class="head"><div><h1>Move</h1><p>'+(bn>=mg?"Today's target met":n0(mg-bn)+' kcal of movement to go today')+'</p></div></header>';
+  var out='<header class="head"><div><h1>Move</h1><p>'+(bn>=mg?"Today's movement goal met":n0(mg-bn)+' kcal of movement to go today')+'</p></div></header>';
   out+='<section class="card"><div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>'+n0(bn)+'</b><span>kcal burnt of '+n0(mg)+'</span></div><div><b>'+activeMin(d)+'</b><span>active minutes</span></div><div><b>'+n0(st)+'</b><span>steps · '+(st*.00075).toFixed(1)+' km</span></div></div>'+
     '<div class="bar"><i style="width:'+Math.min(100,bn/mg*100).toFixed(0)+'%"></i></div>'+
     '<button class="btn go" data-a="actsheet">Log an activity</button>';
@@ -568,7 +568,7 @@ function chart(compact){
   var W=340,H=compact?180:230,L=38,R=16,T=20,B=26,dec=hi-lo<8?1:0;
   function X(t){return L+(t-a)/(b-a)*(W-L-R)}
   function Y(w){return T+(hi-w)/(hi-lo)*(H-T-B)}
-  var s='<div class="chart"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Scale readings, trend and target">';
+  var s='<div class="chart"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Scale readings, trend and plan">';
   for(var i=0;i<=3;i++){var gv=lo+(hi-lo)*i/3,gy=Y(gv);s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+gy.toFixed(1)+'" y2="'+gy.toFixed(1)+'" stroke="rgba(13,27,42,.10)"/><text x="'+(L-6)+'" y="'+(gy+4).toFixed(1)+'" text-anchor="end">'+gv.toFixed(dec)+'</text>';}
   var tl="";for(var t=a;t<=b;t+=Math.max(1,Math.round((b-a)/30)))tl+=X(t).toFixed(1)+","+Y(planW(kOf(t))).toFixed(1)+" ";tl+=X(b).toFixed(1)+","+Y(planW(kOf(b))).toFixed(1);
   s+='<polyline points="'+tl+'" fill="none" stroke="'+C.muted+'" stroke-width="1.5" stroke-dasharray="5 4"/>';
@@ -584,7 +584,7 @@ function chart(compact){
     if(lab||i===pts.length-1)s+='<text x="'+Math.min(W-R-12,Math.max(L+14,x)).toFixed(1)+'" y="'+(up?Math.max(12,y-10):Math.min(H-B-4,y+18)).toFixed(1)+'" text-anchor="middle" style="font-weight:700;fill:'+C.ink+';font-size:12px">'+p.w.toFixed(1)+'</text>';});
   s+='<text x="'+L+'" y="'+(H-6)+'">'+fmtD(kOf(a))+'</text><text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end">'+fmtD(kOf(b))+'</text>';
   if(tn>=a&&tn<=b&&X(tn)-L>60&&W-R-X(tn)>74)s+='<text x="'+X(tn).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" style="font-weight:700;fill:'+C.ink+'">today</text>';
-  s+='</svg></div><div class="legend"><span><i class="d"></i>Scale reading</span><span><i class="t"></i>Trend</span><span><i class="p"></i>Target</span></div>';
+  s+='</svg></div><div class="legend"><span><i class="d"></i>Scale reading</span><span><i class="t"></i>Trend</span><span><i class="p"></i>Plan</span></div>';
   if(!compact)s+='<div class="grid4">'+[[0,"2 wk"],[30,"1 mo"],[90,"3 mo"],[-1,"All"]].map(function(r){return '<button class="btn small '+(cr===r[0]?"on":"line")+'" data-a="crange" data-v="'+r[0]+'">'+r[1]+'</button>'}).join("")+'</div>';
   return s;
 }
@@ -617,9 +617,9 @@ function vPlan(){
   // this week
   var done=+(wp.w0-a).toFixed(1),need=+(wp.w0-wp.w1).toFixed(1);
   out+='<section class="card"><div class="ch"><h3>'+chip("chart")+'This week</h3><span>'+fmtD(wp.from)+' to '+fmtD(wp.to)+'</span></div>'+
-    '<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>'+wp.w0+'</b><span>start target</span></div><div><b>'+wp.w1+'</b><span>by Sunday</span></div><div><b>'+a+'</b><span>your trend</span></div></div>'+
+    '<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>'+wp.w0+'</b><span>plan on Monday</span></div><div><b>'+wp.w1+'</b><span>plan for Sunday</span></div><div><b>'+a+'</b><span>your trend</span></div></div>'+
     '<div class="bar"><i style="width:'+Math.max(0,Math.min(100,done/Math.max(.05,need)*100)).toFixed(0)+'%"></i></div>'+
-    '<div class="muted">'+(a<=wp.w1?"Already at this week's target. Hold the routine.":(a-wp.w1).toFixed(1)+" kg to lose to be on target by Sunday.")+'</div></section>';
+    '<div class="muted">'+(a<=wp.w1?"Already where the plan puts you on Sunday. Hold the routine.":(a-wp.w1).toFixed(1)+" kg to lose to be on plan by Sunday.")+'</div></section>';
   // milestones
   out+='<section class="card"><div class="ch"><h3>'+chip("cal")+'Milestones</h3><span>On this plan</span></div><div>'+
     phases().map(function(p){var ok=cw<=p.kg;return '<div class="ms"><div><b>'+(ok?"✓ ":"")+p.kg+' kg</b><br><span>eating '+n0(p.kcal)+' kcal a day</span></div><span>'+(ok?"Reached":fmtD(p.d))+'</span></div>'}).join("")+'</div></section>';
@@ -667,7 +667,7 @@ function vPlan(){
 function vSetup(){
   var f=D.pf||{},cw=D.pf?getCW():"",pc=(D.pf&&D.pf.pace)||setupPace;
   function fld(id,l,v,type){return '<label class="field"><span class="lbl">'+l+'</span><input id="'+id+'" type="'+(type||"number")+'"'+(type?'':' inputmode="decimal" step="0.1"')+' value="'+esc(v==null?"":v)+'"></label>'}
-  return '<section class="coach"><div class="top">'+face()+'<div><small>Coach</small><h2>'+(D.pf?"Your details":"Fresh start. A few numbers and you get a plan.")+'</h2><p>From these I set your daily calories, how much to move, the weekly targets and the finish date.</p></div></div></section>'+
+  return '<section class="coach"><div class="top">'+face()+'<div><small>Coach</small><h2>'+(D.pf?"Your details":"Fresh start. A few numbers and you get a plan.")+'</h2><p>From these I set your daily calories, how much to move, the week-by-week plan and the finish date.</p></div></div></section>'+
     '<section class="card">'+fld("sxN","Your first name",f.n||"Keyur","text")+
     (D.pf?fld("sxG","Goal (kg)",f.gw||85):'<div class="grid2">'+fld("sxW","Weight this morning (kg)","")+fld("sxG","Goal (kg)",85)+'</div>')+
     '<div class="grid2">'+fld("sxH","Height (cm)",f.h||183)+fld("sxA","Age",ageNow())+'</div>'+
