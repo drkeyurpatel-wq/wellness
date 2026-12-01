@@ -445,7 +445,7 @@ function nextUp(){
   return{h:"Today is done",p:"Weight, food and movement are all in. See you tomorrow.",b:"",a:""};
 }
 function pep(){
-  var st=streak(),cw=getCW(),P=plan(),a=avg7(),diff=a==null?0:+(a-planW(tod())).toFixed(1),lost=+(P.sw-cw).toFixed(1),ws=weekStats(),L=[];
+  var st=streak(),cw=getCW(),P=plan(),a=avg7(),diff=a==null?0:+(rawW()-planW(tod())).toFixed(1),lost=+(P.sw-cw).toFixed(1),ws=weekStats(),L=[];
   if(holding())L.push("You are at "+P.gw+" kg. The job now is holding it: about "+n0(maintain())+" kcal a day, three strength sessions a week, and the scale every morning.");
   L.push("The plan is "+pace()+" kg a week: eat "+n0(calTarget())+" kcal, burn "+n0(moveGoal(cw))+" by moving. Hit both and "+P.gw+" kg arrives around "+fmtD(P.e)+".");
   if(st>=2)L.push(st+" days in a row. The streak is doing the work now, keep feeding it.");
@@ -474,14 +474,14 @@ function vToday(){
     '<p id="pep" style="font-size:14px">'+esc(pep())+'</p><button class="more" data-a="pep">Another word, coach</button></section>';
   out+='<div class="ticks"><button class="tick'+(tk.w?" on":"")+'" data-a="jump" data-v="cardW">'+(tk.w?"✓ ":"")+'Weight</button><button class="tick'+(tk.f?" on":"")+'" data-a="nav" data-v="food">'+(tk.f?"✓ ":"")+'Food</button><button class="tick'+(tk.m?" on":"")+'" data-a="nav" data-v="move">'+(tk.m?"✓ ":"")+'Move</button></div>';
 
-  var cw=getCW(),tw=D.wts.filter(function(x){return x.d===tod()})[0],pv=D.wts.filter(function(x){return x.d<tod()}).pop(),tg=planW(tod()),diff=+(cw-tg).toFixed(1);
+  var cw=getCW(),tw=D.wts.filter(function(x){return x.d===tod()})[0],pv=D.wts.filter(function(x){return x.d<tod()}).pop(),tg=planW(tod()),diff=+(rawW()-tg).toFixed(1);
   out+='<section class="card'+(tk.w?" done":"")+'" id="cardW"><div class="ch"><h3>'+chip("scale",tk.w)+'Weight</h3><span>Goal '+P.gw+' kg</span></div>';
   if(tw){
     out+='<div class="row between"><div class="big">'+tw.w.toFixed(1)+' <small>kg today</small></div><button class="btn line small" data-a="wopen">Change</button></div>';
     if(pv){var dl=+(tw.w-pv.w).toFixed(1),gap=dnum(tod())-dnum(pv.d);
       out+='<div class="muted"><b style="color:var(--ink)">'+(dl===0?"Same as":dl<0?"Down "+Math.abs(dl).toFixed(1)+" kg since":"Up "+dl.toFixed(1)+" kg since")+' '+(gap===1?"yesterday":fmtD(pv.d))+'.</b> '+
-        (Math.abs(dl)>=.5?'A swing this size is mostly water, food and digestion. Fat loss on your plan is about '+(rateAt(cw)/7).toFixed(2)+' kg a day, so the plan follows your trend.':'The plan follows your trend, which smooths out daily swings.')+'</div>';}
-    out+='<div class="row"><span class="pill '+(diff<=0||holding()?"good":"bad")+'">'+(holding()?"Holding at goal":diff===0?"On schedule":diff<0?Math.abs(diff).toFixed(1)+" kg ahead of schedule":diff.toFixed(1)+" kg behind schedule")+'</span><span class="muted">Trend '+cw.toFixed(1)+' kg · schedule says '+tg+' kg by today</span></div>';
+        (Math.abs(dl)>=.5?'A swing this size is mostly water, food and digestion. Fat loss on your plan is about '+(rateAt(cw)/7).toFixed(2)+' kg a day, so expect some of it back.':'Small day-to-day moves are normal.')+'</div>';}
+    out+='<div class="row"><span class="pill '+(diff<=0||holding()?"good":"bad")+'">'+(holding()?"Holding at goal":diff===0?"On schedule":diff<0?Math.abs(diff).toFixed(1)+" kg ahead of schedule":diff.toFixed(1)+" kg behind schedule")+'</span><span class="muted">Scale '+rawW().toFixed(1)+' kg · schedule for today '+tg+' kg</span></div>';
   }else{
     out+='<button class="btn go" data-a="wopen">Log today\'s weight</button><div class="muted">Last reading '+rawW().toFixed(1)+' kg'+(pv?' on '+fmtD(pv.d):'')+'. Same time each morning gives the cleanest trend.</div>';
   }
@@ -622,11 +622,11 @@ function vPlan(){
     '<div class="ms"><div><b>At the pace you have logged</b><br><span>'+(fg&&fg.ok&&fg.rate>0?fg.rate.toFixed(2)+' kg a week on your trend':'Read off your trend, never one day')+'</span></div><span>'+(fg?fg.txt:"")+'</span></div>'+
     '<div class="muted">A slower pace means more food and a later date. The calories never go below 1,600.</div></section>';
   // this week
-  var done=+(wp.w0-a).toFixed(1),need=+(wp.w0-wp.w1).toFixed(1);
+  var sc=+rawW().toFixed(1),done=+(wp.w0-sc).toFixed(1),need=+(wp.w0-wp.w1).toFixed(1);
   out+='<section class="card"><div class="ch"><h3>'+chip("chart")+'This week</h3><span>'+fmtD(wp.from)+' to '+fmtD(wp.to)+'</span></div>'+
-    '<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>'+wp.w0+'</b><span>due on Monday</span></div><div><b>'+wp.w1+'</b><span>due by Sunday</span></div><div><b>'+a+'</b><span>your trend</span></div></div>'+
+    '<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div><b>'+wp.w0+'</b><span>due on Monday</span></div><div><b>'+wp.w1+'</b><span>due by Sunday</span></div><div><b>'+sc+'</b><span>on the scale</span></div></div>'+
     '<div class="bar"><i style="width:'+Math.max(0,Math.min(100,done/Math.max(.05,need)*100)).toFixed(0)+'%"></i></div>'+
-    '<div class="muted">'+(a<=wp.w1?"Already at Sunday's number. Hold the routine.":(a-wp.w1).toFixed(1)+" kg to lose to be on schedule by Sunday.")+'</div></section>';
+    '<div class="muted">'+(sc<=wp.w1?"Already at Sunday's number. Hold the routine.":(sc-wp.w1).toFixed(1)+" kg to lose to be on schedule by Sunday.")+'</div></section>';
   // milestones
   out+='<section class="card"><div class="ch"><h3>'+chip("cal")+'Milestones</h3><span>On this plan</span></div><div>'+
     phases().map(function(p){var ok=cw<=p.kg;return '<div class="ms"><div><b>'+(ok?"✓ ":"")+p.kg+' kg</b><br><span>eating '+n0(p.kcal)+' kcal a day</span></div><span>'+(ok?"Reached":fmtD(p.d))+'</span></div>'}).join("")+'</div></section>';
