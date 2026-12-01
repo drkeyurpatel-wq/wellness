@@ -454,12 +454,12 @@ function pep(){
 function vToday(){
   var d=day(),tk=ticks(tod()),nu=nextUp(),P=plan(),h=hr(),wp=weekPlan();
   var hi=h<12?"Good morning":h<17?"Good afternoon":"Good evening",cw0=getCW(),st=streak();
-  var pc=Math.max(0,Math.min(1,(P.sw-cw0)/Math.max(.1,P.sw-P.gw))),RC=2*Math.PI*92;
+  var rw=rawW(),pc=Math.max(0,Math.min(1,(P.sw-rw)/Math.max(.1,P.sw-P.gw))),RC=2*Math.PI*92;
   var out='<section class="hero"><div class="hero-top"><div><p>'+hi+' · '+new Date(tod()+"T12:00:00").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"})+'</p><h1>'+esc(D.pf.n)+'</h1></div>'+
     '<div class="flame">'+ico("flame")+'<b>'+st+'</b>day'+(st===1?"":"s")+'</div></div>'+
     '<button class="ringwrap" data-a="wopen" aria-label="Log weight"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="ringt" cx="110" cy="110" r="92"/><circle class="ringp" cx="110" cy="110" r="92" stroke-dasharray="'+RC.toFixed(1)+'" style="stroke-dashoffset:'+(RC*(1-Math.max(.012,pc))).toFixed(1)+'"/></svg>'+
     '<div class="ringc"><small>'+(tk.w?"Today":"Last reading")+'</small><b id="heroW" data-to="'+rawW().toFixed(1)+'">'+rawW().toFixed(1)+'</b><span>kg · trend '+cw0.toFixed(1)+'</span></div></button>'+
-    '<div class="hero-stats"><div><b>'+Math.max(0,P.sw-cw0).toFixed(1)+'</b><span>kg down</span></div><div><b>'+Math.max(0,cw0-P.gw).toFixed(1)+'</b><span>kg to go</span></div><div><b>'+Math.round(pc*100)+'%</b><span>of the way</span></div></div>'+
+    '<div class="hero-stats"><div><b>'+Math.max(0,P.sw-rw).toFixed(1)+'</b><span>kg down on the scale</span></div><div><b>'+Math.max(0,rw-P.gw).toFixed(1)+'</b><span>kg to go</span></div><div><b>'+Math.round(pc*100)+'%</b><span>of the way</span></div></div>'+
     '<button class="hero-pace" data-a="nav" data-v="plan">'+(holding()?'Holding at '+P.gw+' kg':'Plan: '+pace()+' kg a week · '+wp.w1+' kg by Sunday · '+P.gw+' kg around '+fmtD(P.e))+'</button></section>';
   out+='<section class="coach"><div class="top">'+face()+'<div><small>Coach</small><h2>'+esc(nu.h)+'</h2><p>'+esc(nu.p)+'</p></div></div>'+
     (nu.b?'<button class="btn dark" '+nu.a+'>'+esc(nu.b)+'</button>':'')+

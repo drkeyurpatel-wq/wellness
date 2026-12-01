@@ -1,5 +1,5 @@
 // Network first, so every open gets the newest app; the saved copy is only for when there is no signal.
-const CACHE = "wellness-v10";
+const CACHE = "wellness-v11";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())
