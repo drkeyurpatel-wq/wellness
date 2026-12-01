@@ -331,6 +331,8 @@ var TRC=null;
 // from water, food or digestion barely shifts it, while real loss shows within a few days.
 function trendMap(){if(TRC)return TRC;var m={},t=null,prev=null;D.wts.forEach(function(x){if(t==null)t=x.w;else t+=(1-Math.pow(.8,Math.max(1,dnum(x.d)-dnum(prev))))*(x.w-t);m[x.d]=t;prev=x.d;});return TRC=m}
 function trendAt(k){var m=trendMap(),t=k||tod(),r=null;for(var i=0;i<D.wts.length;i++){if(D.wts[i].d<=t)r=m[D.wts[i].d];else break;}return r}
+// Rewards unlock the moment the scale shows the number, and stay unlocked.
+function bestW(){return D.wts.length?Math.min.apply(null,D.wts.map(function(x){return x.w})):(D.pf?D.pf.sw:0)}
 function rawW(){return D.wts.length?D.wts[D.wts.length-1].w:(D.pf?D.pf.sw:0)}
 function getCW(){var t=trendAt();return t==null?(D.pf?D.pf.sw:0):+t.toFixed(1)}
 function avg7(k){var t=trendAt(k);return t==null?null:+t.toFixed(1)}
@@ -400,7 +402,7 @@ function confetti(){
   (function f(t){x.clearRect(0,0,W,H);var a=1-(t-t0)/2200;if(a<=0)return;x.globalAlpha=a;p.forEach(function(q){q.vy+=.38;q.x+=q.vx;q.y+=q.vy;q.r+=.2;x.save();x.translate(q.x,q.y);x.rotate(q.r);x.fillStyle=q.c;x.fillRect(-q.s/2,-q.s/2,q.s,q.s*.6);x.restore();});requestAnimationFrame(f);})(t0);
 }
 function celebrate(){
-  if(!D.pf)return;D.un=D.un||[];var cw=getCW(),got=[];
+  if(!D.pf)return;D.un=D.un||[];var cw=bestW(),got=[];
   ms().forEach(function(m){if(cw<=m.kg&&D.un.indexOf(m.r)<0){D.un.push(m.r);got.push(m.r);}});
   BR.forEach(function(b){if(b[4]()>=b[3]&&D.un.indexOf(b[0])<0){D.un.push(b[0]);got.push(b[2]);}});
   if(got.length){save();confetti();beep(2);toast("Unlocked: "+got[got.length-1]);say("Reward unlocked. "+got[got.length-1]+".");if(view==="today"||view==="journey")render();return;}
@@ -493,7 +495,7 @@ function vToday(){
   out+='<section class="card"><div class="ch"><h3>'+chip("drop",wtr>=10)+'Water and habits</h3><span>'+wtr+' of 10 glasses</span></div><div class="drops">'+drops+'</div>'+
     '<div class="grid2">'+HAB.map(function(x){var on=d.h&&d.h[x[0]];return '<button class="btn small '+(on?"on":"line")+'" data-a="hab" data-v="'+x[0]+'">'+(on?"✓ ":"")+x[1]+'</button>'}).join("")+'</div></section>';
 
-  var M=ms(),nm=M.filter(function(m){return cw>m.kg})[0]||M[M.length-1],left=+(cw-nm.kg).toFixed(1);
+  var M=ms(),bw=bestW(),nm=M.filter(function(m){return bw>m.kg})[0]||M[M.length-1],left=bw<=nm.kg?0:+(rawW()-nm.kg).toFixed(1);
   out+='<section class="card"><div class="ch"><h3>'+chip("trophy")+'Next reward</h3><span>'+nm.kg+' kg</span></div>'+
     '<div class="big" style="font-size:28px">'+(left>0?left.toFixed(1)+' <small>kg to '+esc(nm.r)+'</small>':'<small>Reached: </small>'+esc(nm.r))+'</div>'+
     (function(){var b=BR.filter(function(x){return x[4]()<x[3]})[0];return b?'<div class="muted">For showing up: '+esc(b[2])+' · '+(b[3]-b[4]())+' more to reach a '+b[1]+'</div>':''})()+
@@ -590,7 +592,7 @@ function forecast(){
   // Pace is read off the trend, and only once there is a week of weigh-ins to read it from.
   var cw=getCW(),w=D.wts,m=trendMap(),rate=0,ok=false;
   if(w.length>=5){var last=w[w.length-1],first=w.filter(function(x){return dnum(x.d)>=dnum(last.d)-21})[0],span=dnum(last.d)-dnum(first.d);if(span>=7){rate=(m[first.d]-m[last.d])/span;ok=true;}}
-  return ms().map(function(x){var need=cw-x.kg,txt=need<=0?"Reached":!ok?"Needs a week of weigh-ins":rate<=0?"Trend is flat right now":"Around "+fmtD(kOf(dnum(tod())+Math.ceil(need/rate)));return{m:x,txt:txt,need:need,rate:rate*7,ok:ok};});
+  var bw=bestW(),rw=rawW();return ms().map(function(x){var need=bw<=x.kg?0:rw-x.kg,txt=need<=0?"Reached":!ok?"Needs a week of weigh-ins":rate<=0?"Trend is flat right now":"Around "+fmtD(kOf(dnum(tod())+Math.ceil(need/rate)));return{m:x,txt:txt,need:need,rate:rate*7,ok:ok};});
 }
 function weekReview(){
   var tn=dnum(tod()),ses=0,wi=0,kc=0,kd=0,bk=0,hb=0;
@@ -648,8 +650,8 @@ function vPlan(){
   out+='</div></section>';
   out+='<section class="card"><div class="ch"><h3>'+chip("car")+'Build the Porsche</h3><span>Unlocks as you drop</span></div>';
   PS.forEach(function(p){
-    out+='<div class="lbl">'+p.s+(cw>p.kg?' · unlocks at '+p.kg+' kg':'')+'</div>';
-    if(cw<=p.kg)out+='<div class="chips">'+p.o.map(function(o){return '<button class="btn small '+(D.por[p.s]===o?"on":"line")+'" data-a="por" data-s="'+esc(p.s)+'" data-v="'+esc(o)+'">'+esc(o)+'</button>'}).join("")+'</div>';
+    out+='<div class="lbl">'+p.s+(bestW()>p.kg?' · unlocks at '+p.kg+' kg':'')+'</div>';
+    if(bestW()<=p.kg)out+='<div class="chips">'+p.o.map(function(o){return '<button class="btn small '+(D.por[p.s]===o?"on":"line")+'" data-a="por" data-s="'+esc(p.s)+'" data-v="'+esc(o)+'">'+esc(o)+'</button>'}).join("")+'</div>';
   });
   out+='</section>';
   out+='<section class="card"><div class="ch"><h3>'+chip("pen")+'Letter to yourself</h3><span>Open at '+P.gw+' kg</span></div><div class="field"><textarea id="ltr" placeholder="Write to the person who reaches '+P.gw+' kg.">'+esc(D.ltr||"")+'</textarea></div><button class="btn line small" data-a="ltr">Save letter</button></section>';
